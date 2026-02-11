@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee } from 'lucide-react';
+import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee, History, User } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 
@@ -25,7 +25,7 @@ const Dashboard = () => {
         }
     };
 
-    const icons = [Users, Truck, Wallet, LayoutDashboard];
+    const icons = [Users, Truck, Wallet, History];
 
     if (loading) {
         return (
@@ -47,11 +47,11 @@ const Dashboard = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {data?.stats.map((stat, i) => {
-                    const Icon = icons[i] || Users;
+                    const Icon = icons[i] || User;
                     return (
                         <div key={i} className="bg-white p-5 rounded border border-slate-200 shadow-sm hover:border-slate-400 transition-colors">
                             <div className="flex justify-between items-start mb-3">
-                                <div className={`w-10 h-10 rounded ${stat.color.replace('-500', '-600')} flex items-center justify-center text-white`}>
+                                <div className={`w-10 h-10 rounded ${stat.color} flex items-center justify-center text-white`}>
                                     <Icon className="w-5 h-5" />
                                 </div>
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-50 text-slate-400 border border-slate-100 uppercase tracking-tighter">

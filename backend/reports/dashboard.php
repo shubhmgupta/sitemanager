@@ -41,10 +41,10 @@ try {
 
     jsonResponse(true, "Dashboard stats fetched", [
         "stats" => [
-            ["label" => "Total Users", "value" => $totalUsers, "color" => "bg-blue-500", "trend" => "Active"],
-            ["label" => "Total Vehicles", "value" => $totalVehicles, "color" => "bg-emerald-500", "trend" => "In use"],
-            ["label" => "Total Accounts", "value" => $totalAccounts, "color" => "bg-amber-500", "trend" => "Linked"],
-            ["label" => "Recent Logs", "value" => count($recentTransactions), "color" => "bg-rose-500", "trend" => "Lately"]
+            ["label" => "Total Users", "value" => $totalUsers, "color" => "bg-gray-700", "trend" => "Active"],
+            ["label" => "Total Vehicles", "value" => $totalVehicles, "color" => "bg-gray-700", "trend" => "In use"],
+            ["label" => "Total Accounts", "value" => $totalAccounts, "color" => "bg-gray-700", "trend" => "Linked"],
+            ["label" => "Recent Transactions", "value" => count($recentTransactions), "color" => "bg-gray-700", "trend" => "Lately"]
         ],
         "recent_transactions" => $recentTransactions
     ]);
