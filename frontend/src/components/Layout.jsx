@@ -86,15 +86,15 @@ const Layout = ({ children }) => {
 
             {/* Sidebar */}
             <aside className={cn(
-                "fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 transition-transform duration-300 ease-in-out md:static md:w-56 md:translate-x-0",
+                "fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 transition-transform duration-300 ease-in-out md:static md:w-60 md:translate-x-0",
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full"
             )}>
                 <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                        <div className="w-7 h-7 bg-slate-900 rounded flex items-center justify-center">
-                            <span className="text-white font-bold text-xs">SM</span>
+                        <div className="w-8 h-8 bg-slate-900 rounded flex items-center justify-center">
+                            <span className="text-white font-bold text-sm">SM</span>
                         </div>
-                        <span className="font-bold text-sm tracking-tight">SiteManager</span>
+                        <span className="font-bold text-base tracking-tight">SiteManager</span>
                     </div>
                     {/* Close button for mobile */}
                     <button onClick={closeSidebar} className="p-1 hover:bg-slate-100 rounded md:hidden">
@@ -102,14 +102,14 @@ const Layout = ({ children }) => {
                     </button>
                 </div>
 
-                <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+                <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
                     {navItems.map((item) => (
                         <NavLink
                             key={item.name}
                             to={item.path}
                             onClick={closeSidebar}
                             className={({ isActive }) => cn(
-                                "flex items-center space-x-2.5 px-3 py-1.5 rounded text-xs font-medium transition-colors",
+                                "flex items-center space-x-3 px-3 py-2 rounded text-sm font-medium transition-colors",
                                 isActive
                                     ? "bg-slate-900 text-white shadow-sm"
                                     : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
@@ -127,7 +127,7 @@ const Layout = ({ children }) => {
                             closeSidebar();
                             logout();
                         }}
-                        className="flex items-center space-x-2.5 w-full px-3 py-1.5 rounded text-xs font-medium text-rose-500 hover:bg-rose-50 transition-colors"
+                        className="flex items-center space-x-3 w-full px-3 py-2 rounded text-sm font-medium text-rose-500 hover:bg-rose-50 transition-colors"
                     >
                         <LogOut className="w-4 h-4" />
                         <span>Sign Out</span>
@@ -138,7 +138,7 @@ const Layout = ({ children }) => {
             {/* Main Content */}
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
                 {/* Navbar */}
-                <header className="h-12 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-30">
+                <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-30">
                     <div className="flex items-center space-x-3">
                         {/* Mobile Menu Toggle */}
                         <button
@@ -152,7 +152,7 @@ const Layout = ({ children }) => {
                             <select
                                 value={user?.site_id || ''}
                                 onChange={handleSiteChange}
-                                className="appearance-none bg-slate-100 border border-slate-200 rounded pl-2.5 pr-8 py-1 text-[10px] font-bold text-slate-600 uppercase outline-none focus:border-slate-900 transition-all cursor-pointer hover:bg-slate-200"
+                                className="appearance-none bg-slate-100 border border-slate-200 rounded pl-3 pr-8 py-1.5 text-xs font-bold text-slate-600 uppercase outline-none focus:border-slate-900 transition-all cursor-pointer hover:bg-slate-200"
                             >
                                 <option value="">Select Site</option>
                                 {sites.map(site => (
@@ -162,7 +162,7 @@ const Layout = ({ children }) => {
                                 ))}
                             </select>
                             <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                                <MapPin className="w-3 h-3 text-slate-400" />
+                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
                             </div>
                         </div>
                     </div>
@@ -170,16 +170,16 @@ const Layout = ({ children }) => {
                     <div className="flex items-center space-x-2 md:space-x-4">
                         <div className="flex items-center space-x-2 text-right">
                             <div className="hidden sm:block">
-                                <p className="text-xs font-bold text-slate-900 leading-none">{user?.name}</p>
-                                <p className="text-[10px] text-slate-500 mt-0.5">{user?.username}</p>
+                                <p className="text-sm font-bold text-slate-900 leading-none">{user?.name}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">{user?.username}</p>
                             </div>
-                            <div className="w-7 h-7 rounded bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200">
-                                <span className="text-[10px] font-bold">{user?.name?.charAt(0)}</span>
+                            <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200">
+                                <span className="text-xs font-bold">{user?.name?.charAt(0)}</span>
                             </div>
                         </div>
                         <button
                             onClick={logout}
-                            className="p-1.5 hover:bg-slate-100 rounded text-slate-400 hover:text-rose-500 transition-colors hidden md:block"
+                            className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-rose-500 transition-colors hidden md:block"
                         >
                             <LogOut className="w-4 h-4" />
                         </button>
