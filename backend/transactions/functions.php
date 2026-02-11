@@ -1,0 +1,193 @@
+<?php
+require_once "../config/db.php";
+
+/* CREATE TRANSACTION (DOUBLE ENTRY) */
+function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null) {
+
+    if ($from_account == $to_account) {
+        return [
+            "status" => false,
+            "message" => "From and To accounts cannot be same"
+        ];
+    }
+
+    try {
+        $db->beginTransaction();
+
+        $stmt = $db->prepare("
+            INSERT INTO transactions 
+            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration)
+            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration)
+        ");
+
+        $stmt->execute([
+            ":site_id"   => $site_id,
+            ":from_acc"  => $from_account,
+            ":to_acc"    => $to_account,
+            ":amount"    => $amount,
+            ":pmode"     => $payment_mode_id,
+            ":narration" => $narration
+        ]);
+
+        $db->commit();
+
+        return [
+            "status"  => true,
+            "message" => "Transaction recorded successfully"
+        ];
+
+    } catch (PDOException $e) {
+        $db->rollBack();
+        return [
+            "status"  => false,
+            "message" => "Failed to record transaction"
+        ];
+    }
+}
+
+/* FETCH TRANSACTIONS (SITE-WISE) */
+function getTransactions($db, $site_id, $from_date = null, $to_date = null) {
+    try {
+        $sql = "
+            SELECT 
+                t.id,
+                t.amount,
+                t.narration,
+                t.created_at,
+                fa.name AS from_account,
+                fa.type AS from_account_type,
+                ta.name AS to_account,
+                ta.type AS to_account_type,
+                pm.name AS payment_mode
+            FROM transactions t
+            JOIN accounts fa ON t.from_account_id = fa.id
+            JOIN accounts ta ON t.to_account_id = ta.id
+            JOIN payment_modes pm ON t.payment_mode_id = pm.id
+            WHERE t.site_id = :site_id
+        ";
+
+        $params = [":site_id" => $site_id];
+
+        if ($from_date) {
+            $sql .= " AND DATE(t.created_at) >= :from_date";
+            $params[":from_date"] = $from_date;
+        }
+
+        if ($to_date) {
+            $sql .= " AND DATE(t.created_at) <= :to_date";
+            $params[":to_date"] = $to_date;
+        }
+
+        $sql .= " ORDER BY t.id DESC";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+
+        return [
+            "status" => true,
+            "data"   => $stmt->fetchAll()
+        ];
+
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to fetch transactions"
+        ];
+    }
+}
+
+/* FETCH ACCOUNT LEDGER */
+function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_date = null) {
+    try {
+        // 1. Calculate Opening Balance (Sum before from_date)
+        $openingBalance = 0;
+        if ($from_date) {
+            $sqlOp = "
+                SELECT 
+                    SUM(CASE WHEN to_account_id = :acc_c THEN amount ELSE 0 END) AS credit,
+                    SUM(CASE WHEN from_account_id = :acc_d THEN amount ELSE 0 END) AS debit
+                FROM transactions
+                WHERE site_id = :site_id
+                AND (from_account_id = :f_acc OR to_account_id = :t_acc)
+                AND DATE(created_at) < :from_date
+            ";
+            $stmtOp = $db->prepare($sqlOp);
+            $stmtOp->execute([
+                ":site_id" => $site_id,
+                ":acc_c"     => $account_id,
+                ":acc_d"     => $account_id,
+                ":f_acc"     => $account_id,
+                ":t_acc"     => $account_id,
+                ":from_date" => $from_date
+            ]);
+            $resOp = $stmtOp->fetch();
+            $openingBalance = ($resOp['credit'] ?? 0) - ($resOp['debit'] ?? 0);
+        }
+
+        // 2. Fetch Transactions in range
+        $sql = "
+            SELECT 
+                t.id,
+                t.amount,
+                t.narration,
+                t.created_at,
+                CASE 
+                    WHEN t.to_account_id = :t_acc1 THEN 'credit'
+                    ELSE 'debit'
+                END AS entry_type
+            FROM transactions t
+            WHERE t.site_id = :site_id
+            AND (t.from_account_id = :f_acc1 OR t.to_account_id = :t_acc2)
+        ";
+
+        $params = [
+            ":site_id" => $site_id,
+            ":f_acc1"     => $account_id,
+            ":t_acc1"     => $account_id,
+            ":t_acc2"     => $account_id
+        ];
+
+        if ($from_date) {
+            $sql .= " AND DATE(t.created_at) >= :from_date";
+            $params[":from_date"] = $from_date;
+        }
+
+        if ($to_date) {
+            $sql .= " AND DATE(t.created_at) <= :to_date";
+            $params[":to_date"] = $to_date;
+        }
+
+        $sql .= " ORDER BY t.created_at ASC";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+
+        return [
+            "status" => true,
+            "opening_balance" => (float)$openingBalance,
+            "data"   => $stmt->fetchAll()
+        ];
+
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to fetch ledger"
+        ];
+    }
+}
+
+/* FETCH PAYMENT MODES */
+function getPaymentModes($db) {
+    try {
+        $stmt = $db->query("SELECT id, name FROM payment_modes ORDER BY id ASC");
+        return [
+            "status" => true,
+            "data"   => $stmt->fetchAll()
+        ];
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to fetch payment modes"
+        ];
+    }
+}
