@@ -39,9 +39,6 @@ const Login = () => {
             <div className="max-w-md w-full">
                 <div className="bg-white rounded border border-slate-200 shadow-sm p-8">
                     <div className="text-center mb-8">
-                        <div className="w-12 h-12 bg-slate-900 rounded flex items-center justify-center mx-auto mb-4">
-                            <span className="text-white font-bold text-xl">S</span>
-                        </div>
                         <h1 className="text-2xl font-bold text-slate-900">Sign In</h1>
                         <p className="text-sm text-slate-500 mt-1.5">Access your site management system</p>
                     </div>
@@ -91,12 +88,12 @@ const Login = () => {
                             disabled={loading}
                             className="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded text-sm transition-colors disabled:opacity-50 flex items-center justify-center space-x-2 mt-6 uppercase tracking-wider"
                         >
-                            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <span>Start Session</span>}
+                            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <span>Login</span>}
                         </button>
                     </form>
                 </div>
                 <p className="text-center mt-8 text-slate-300 text-xs uppercase font-bold tracking-widest">
-                    SiteManager Pro &bull; 2026
+                    SiteManager &bull; 2026
                 </p>
             </div>
         </div>
