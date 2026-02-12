@@ -3,8 +3,10 @@ import { Plus, Edit2, Trash2, Search, Truck, Hash, Calendar, Loader2, X, Clipboa
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const Vehicles = () => {
+    const { siteChangeCounter } = useAuth();
     const [vehicles, setVehicles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -25,7 +27,7 @@ const Vehicles = () => {
 
     useEffect(() => {
         fetchVehicles();
-    }, []);
+    }, [siteChangeCounter]);
 
     const fetchVehicles = async () => {
         try {

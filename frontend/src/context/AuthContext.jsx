@@ -6,6 +6,7 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [siteChangeCounter, setSiteChangeCounter] = useState(0);
 
     const checkAuth = useCallback(async () => {
         try {
@@ -63,6 +64,8 @@ export const AuthProvider = ({ children }) => {
             };
             setUser(updatedUser);
             localStorage.setItem('user', JSON.stringify(updatedUser));
+            // Increment counter to trigger re-fetch in components
+            setSiteChangeCounter(prev => prev + 1);
             return { success: true };
         } else {
             return { success: false, message: response.data.message };
@@ -74,8 +77,9 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
-        switchSite
-    }), [user, loading, login, logout, switchSite]);
+        switchSite,
+        siteChangeCounter
+    }), [user, loading, login, logout, switchSite, siteChangeCounter]);
 
     return (
         <AuthContext.Provider value={value}>

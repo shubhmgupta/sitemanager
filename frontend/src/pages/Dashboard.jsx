@@ -3,14 +3,16 @@ import { Link } from 'react-router-dom';
 import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee, History, User } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
+import { useAuth } from '../context/AuthContext';
 
 const Dashboard = () => {
+    const { siteChangeCounter } = useAuth();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         fetchDashboard();
-    }, []);
+    }, [siteChangeCounter]);
 
     const fetchDashboard = async () => {
         try {

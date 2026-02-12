@@ -3,8 +3,10 @@ import { Plus, Edit2, Trash2, Search, User, Mail, Shield, Loader2, X, MapPin, In
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const Users = () => {
+    const { siteChangeCounter } = useAuth();
     const [users, setUsers] = useState([]);
     const [sites, setSites] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -16,7 +18,7 @@ const Users = () => {
 
     useEffect(() => {
         fetchInitialData();
-    }, []);
+    }, [siteChangeCounter]);
 
     const fetchInitialData = async () => {
         try {

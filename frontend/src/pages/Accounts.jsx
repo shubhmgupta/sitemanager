@@ -2,26 +2,26 @@ import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
+import { useAuth } from '../context/AuthContext';
 
 const accountTypes = [
-    { value: 'cash', label: 'Cash', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50' },
-    { value: 'bank', label: 'Bank', icon: Landmark, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { value: 'upi', label: 'UPI', icon: CreditCard, color: 'text-indigo-600', bg: 'bg-indigo-50' },
     { value: 'expense', label: 'Expense', icon: TrendingDown, color: 'text-rose-600', bg: 'bg-rose-50' },
     { value: 'income', label: 'Income', icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
     { value: 'user', label: 'User Wallet', icon: User, color: 'text-slate-600', bg: 'bg-slate-50' },
+    { value: 'other', label: 'Other', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50' },
 ];
 
 import { toast } from 'react-hot-toast';
 
 const Accounts = () => {
+    const { siteChangeCounter } = useAuth();
     const [accounts, setAccounts] = useState([]);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState(null);
-    const [formData, setFormData] = useState({ name: '', type: 'cash', user_id: '' });
+    const [formData, setFormData] = useState({ name: '', type: 'expense', user_id: '' });
     const [submitting, setSubmitting] = useState(false);
 
     // Ledger State
@@ -35,7 +35,7 @@ const Accounts = () => {
 
     useEffect(() => {
         fetchInitialData();
-    }, []);
+    }, [siteChangeCounter]);
 
     const fetchInitialData = async () => {
         try {
@@ -141,7 +141,7 @@ const Accounts = () => {
             });
         } else {
             setEditingAccount(null);
-            setFormData({ name: '', type: 'cash', user_id: '' });
+            setFormData({ name: '', type: 'expense', user_id: '' });
         }
         setIsModalOpen(true);
     };
@@ -149,7 +149,7 @@ const Accounts = () => {
     const closeModal = () => {
         setIsModalOpen(false);
         setEditingAccount(null);
-        setFormData({ name: '', type: 'cash', user_id: '' });
+        setFormData({ name: '', type: 'expense', user_id: '' });
     };
 
     const filteredAccounts = accounts.filter(a =>

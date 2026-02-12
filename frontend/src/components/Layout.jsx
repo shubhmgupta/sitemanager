@@ -45,7 +45,6 @@ const Layout = ({ children }) => {
             const res = await switchSite(null);
             if (res.success) {
                 toast.success(`Switched to All Sites`);
-                window.location.reload();
             } else {
                 toast.error(res.message || "Failed to switch site");
             }
@@ -56,7 +55,6 @@ const Layout = ({ children }) => {
         if (res.success) {
             const selectedSite = sites.find(site => String(site.id) === String(siteId));
             toast.success(`Switched to ${selectedSite?.site_name || 'site'}`);
-            window.location.reload();
         } else {
             toast.error(res.message || "Failed to switch site");
         }

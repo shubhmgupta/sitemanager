@@ -3,8 +3,10 @@ import { Plus, History, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Lo
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const Transactions = () => {
+    const { siteChangeCounter } = useAuth();
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [paymentModes, setPaymentModes] = useState([]);
@@ -27,7 +29,7 @@ const Transactions = () => {
 
     useEffect(() => {
         fetchInitialData();
-    }, []);
+    }, [siteChangeCounter]);
 
     const fetchInitialData = async (fDate = fromDate, tDate = toDate) => {
         setLoading(true);
