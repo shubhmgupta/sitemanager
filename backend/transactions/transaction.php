@@ -30,7 +30,8 @@ switch ($action) {
                 $db, 
                 $_SESSION['site_id'],
                 $_POST['from_date'] ?? null,
-                $_POST['to_date'] ?? null
+                $_POST['to_date'] ?? null,
+                $_POST['account_id'] ?? null
             )
         );
         break;

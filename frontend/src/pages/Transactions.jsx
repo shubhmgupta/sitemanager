@@ -18,6 +18,7 @@ const Transactions = () => {
     // Filters
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
+    const [selectedAccount, setSelectedAccount] = useState('');
 
     const [formData, setFormData] = useState({
         from_account_id: '',
@@ -29,14 +30,15 @@ const Transactions = () => {
 
     useEffect(() => {
         fetchInitialData();
-    }, [siteChangeCounter]);
+    }, [siteChangeCounter, fromDate, toDate, selectedAccount]);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate) => {
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
         setLoading(true);
         try {
             const transParams = new URLSearchParams({ action: 'fetch' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
+            if (accId) transParams.append('account_id', accId);
 
             const [transRes, accRes, modesRes] = await Promise.all([
                 api.post('/transactions/transaction.php', transParams),
@@ -56,13 +58,14 @@ const Transactions = () => {
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData();
+        fetchInitialData(fromDate, toDate, selectedAccount);
     };
 
     const handleResetFilters = () => {
         setFromDate('');
         setToDate('');
-        fetchInitialData('', '');
+        setSelectedAccount('');
+        fetchInitialData('', '', '');
     };
 
     const handleSubmit = async (e) => {
@@ -111,8 +114,8 @@ const Transactions = () => {
 
     const filteredTransactions = transactions.filter(t =>
         (t.narration || '').toLowerCase().includes(search.toLowerCase()) ||
-        t.from_account.toLowerCase().includes(search.toLowerCase()) ||
-        t.to_account.toLowerCase().includes(search.toLowerCase())
+        (t.from_account || '').toLowerCase().includes(search.toLowerCase()) ||
+        (t.to_account || '').toLowerCase().includes(search.toLowerCase())
     );
 
     const totalAmount = filteredTransactions.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
@@ -148,6 +151,21 @@ const Transactions = () => {
                         </div>
 
                         <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
+                                <select
+                                    value={selectedAccount}
+                                    onChange={(e) => setSelectedAccount(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                >
+                                    <option value="">All Accounts</option>
+                                    {accounts.map(account => (
+                                        <option key={account.id} value={account.id}>
+                                            {account.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                             <div className="flex items-center space-x-1.5">
                                 <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <input

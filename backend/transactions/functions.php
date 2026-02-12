@@ -46,7 +46,7 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
 }
 
 /* FETCH TRANSACTIONS (SITE-WISE) */
-function getTransactions($db, $site_id, $from_date = null, $to_date = null) {
+function getTransactions($db, $site_id, $from_date = null, $to_date = null, $account_id = null) {
     try {
         $sql = "
             SELECT 
@@ -60,9 +60,9 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null) {
                 ta.type AS to_account_type,
                 pm.name AS payment_mode
             FROM transactions t
-            JOIN accounts fa ON t.from_account_id = fa.id
-            JOIN accounts ta ON t.to_account_id = ta.id
-            JOIN payment_modes pm ON t.payment_mode_id = pm.id
+            LEFT JOIN accounts fa ON t.from_account_id = fa.id
+            LEFT JOIN accounts ta ON t.to_account_id = ta.id
+            LEFT JOIN payment_modes pm ON t.payment_mode_id = pm.id
             WHERE t.site_id = :site_id
         ";
 
@@ -76,6 +76,11 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null) {
         if ($to_date) {
             $sql .= " AND DATE(t.created_at) <= :to_date";
             $params[":to_date"] = $to_date;
+        }
+
+        if ($account_id) {
+            $sql .= " AND (t.from_account_id = :account_id OR t.to_account_id = :account_id)";
+            $params[":account_id"] = $account_id;
         }
 
         $sql .= " ORDER BY t.id DESC";
