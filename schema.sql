@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     site_id INT NOT NULL,
     user_id INT NULL,
     name VARCHAR(100) NOT NULL,
-    type ENUM('cash','bank','upi','expense','income','user') NOT NULL,
+    type ENUM('expense','income','user','other') NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (site_id) REFERENCES sites(id),
     FOREIGN KEY (user_id) REFERENCES users(id),
