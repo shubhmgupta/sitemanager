@@ -1,20 +1,41 @@
 <?php
 
-// Permissive CORS for development (Echoes Origin to support Credentials)
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    header("Access-Control-Allow-Origin: " . $_SERVER['HTTP_ORIGIN']);
-    header("Access-Control-Allow-Credentials: true");
-}
+require_once __DIR__ . "/cors.php";
 
-header("Access-Control-Allow-Methods: POST, GET, OPTIONS, DELETE, PUT");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Auth-Token");
-
-// Handle preflight OPTIONS request
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-    exit(0);
-}
 
 header("Content-Type: application/json");
+
+// Configure session cookie for cross-site usage (SameSite=None, Secure)
+// This is required when backend and frontend are on different domains
+$session_options = [
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => true, // Required for SameSite=None
+    'httponly' => true,
+    'samesite' => 'None'
+];
+
+// If not on HTTPS (development), Secure must be false, but then SameSite cannot be None
+if (!(isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')) {
+    $session_options['secure'] = false;
+    $session_options['samesite'] = 'Lax';
+}
+
+// session_set_cookie_params() with array is supported in PHP 7.3.0+
+if (PHP_VERSION_ID >= 70300) {
+    session_set_cookie_params($session_options);
+} else {
+    // Fallback for older PHP versions (does not support SameSite)
+    session_set_cookie_params(
+        $session_options['lifetime'],
+        $session_options['path'],
+        $session_options['domain'],
+        $session_options['secure'],
+        $session_options['httponly']
+    );
+}
+
 session_start();
 
 /* JSON RESPONSE HELPER */
