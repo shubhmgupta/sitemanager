@@ -9,6 +9,7 @@ import Sites from './pages/Sites';
 import Users from './pages/Users';
 import Accounts from './pages/Accounts';
 import Vehicles from './pages/Vehicles';
+import VehicleRecords from './pages/VehicleRecords';
 import Transactions from './pages/Transactions';
 
 import { Toaster } from 'react-hot-toast';
@@ -57,6 +58,14 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <Vehicles />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/vehicle-records" element={
+            <ProtectedRoute>
+              <Layout>
+                <VehicleRecords />
               </Layout>
             </ProtectedRoute>
           } />

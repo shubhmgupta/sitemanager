@@ -6,6 +6,7 @@ import {
     MapPin,
     Users,
     Truck,
+    ClipboardList,
     ArrowRightLeft,
     Wallet,
     LogOut,
@@ -68,6 +69,7 @@ const Layout = ({ children }) => {
         { name: 'Sites', icon: MapPin, path: '/sites' },
         { name: 'Users', icon: Users, path: '/users' },
         { name: 'Vehicles', icon: Truck, path: '/vehicles' },
+        { name: 'Vehicle Records', icon: ClipboardList, path: '/vehicle-records' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
         { name: 'Accounts', icon: Wallet, path: '/accounts' },
     ];

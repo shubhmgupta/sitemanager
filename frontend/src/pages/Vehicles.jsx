@@ -21,7 +21,8 @@ const Vehicles = () => {
         opening_meter: '',
         closing_meter: '',
         record_date: new Date().toISOString().split('T')[0],
-        screenshot: null
+        opening_img: null,
+        closing_img: null
     });
     const [submitting, setSubmitting] = useState(false);
 
@@ -81,8 +82,11 @@ const Vehicles = () => {
             fd.append('opening_meter', recordFormData.opening_meter);
             fd.append('closing_meter', recordFormData.closing_meter);
             fd.append('record_date', recordFormData.record_date);
-            if (recordFormData.screenshot) {
-                fd.append('screenshot', recordFormData.screenshot);
+            if (recordFormData.opening_img) {
+                fd.append('opening_img', recordFormData.opening_img);
+            }
+            if (recordFormData.closing_img) {
+                fd.append('closing_img', recordFormData.closing_img);
             }
 
             const res = await api.post('/vehicles/records.php', fd, {
@@ -97,7 +101,8 @@ const Vehicles = () => {
                     opening_meter: '',
                     closing_meter: '',
                     record_date: new Date().toISOString().split('T')[0],
-                    screenshot: null
+                    opening_img: null,
+                    closing_img: null
                 });
             } else {
                 toast.error(res.data.message || 'Failed to save reading');
@@ -381,32 +386,62 @@ const Vehicles = () => {
                                             />
                                         </div>
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Meter Screenshot</label>
-                                        <div className="relative group/file">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setRecordFormData({ ...recordFormData, screenshot: e.target.files[0] })}
-                                                className="hidden"
-                                                id="screenshot-upload"
-                                            />
-                                            <label
-                                                htmlFor="screenshot-upload"
-                                                className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-50 transition-all"
-                                            >
-                                                {recordFormData.screenshot ? (
-                                                    <div className="flex items-center text-xs font-bold text-emerald-600">
-                                                        <ImageIcon className="w-4 h-4 mr-2" />
-                                                        {recordFormData.screenshot.name.substring(0, 20)}...
-                                                    </div>
-                                                ) : (
-                                                    <>
-                                                        <Camera className="w-5 h-5 text-slate-400 mb-1" />
-                                                        <span className="text-xs font-bold text-slate-500">Tap to upload photo</span>
-                                                    </>
-                                                )}
-                                            </label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Meter Photo</label>
+                                            <div className="relative group/file">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) => setRecordFormData({ ...recordFormData, opening_img: e.target.files[0] })}
+                                                    className="hidden"
+                                                    id="opening-img-upload"
+                                                />
+                                                <label
+                                                    htmlFor="opening-img-upload"
+                                                    className="flex flex-col items-center justify-center p-3 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-50 transition-all"
+                                                >
+                                                    {recordFormData.opening_img ? (
+                                                        <div className="flex items-center text-xs font-bold text-emerald-600">
+                                                            <ImageIcon className="w-4 h-4 mr-1" />
+                                                            <span className="truncate max-w-[80px]">{recordFormData.opening_img.name}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <>
+                                                            <Camera className="w-4 h-4 text-slate-400 mb-1" />
+                                                            <span className="text-xs font-bold text-slate-500">Upload</span>
+                                                        </>
+                                                    )}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Meter Photo</label>
+                                            <div className="relative group/file">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) => setRecordFormData({ ...recordFormData, closing_img: e.target.files[0] })}
+                                                    className="hidden"
+                                                    id="closing-img-upload"
+                                                />
+                                                <label
+                                                    htmlFor="closing-img-upload"
+                                                    className="flex flex-col items-center justify-center p-3 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-50 transition-all"
+                                                >
+                                                    {recordFormData.closing_img ? (
+                                                        <div className="flex items-center text-xs font-bold text-emerald-600">
+                                                            <ImageIcon className="w-4 h-4 mr-1" />
+                                                            <span className="truncate max-w-[80px]">{recordFormData.closing_img.name}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <>
+                                                            <Camera className="w-4 h-4 text-slate-400 mb-1" />
+                                                            <span className="text-xs font-bold text-slate-500">Upload</span>
+                                                        </>
+                                                    )}
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                     <button
@@ -436,16 +471,32 @@ const Vehicles = () => {
                                             <div key={record.id} className="p-3 rounded border border-slate-100 bg-slate-50 group/item hover:border-slate-300 transition-colors">
                                                 <div className="flex justify-between items-start mb-2">
                                                     <span className="text-xs font-black text-slate-900">{new Date(record.record_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                                                    {record.screenshot_url && (
-                                                        <a
-                                                            href={`${import.meta.env.VITE_API_URL.replace('/api', '')}/${record.screenshot_url}`}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="text-blue-600 hover:text-blue-800"
-                                                        >
-                                                            <ImageIcon className="w-4 h-4" />
-                                                        </a>
-                                                    )}
+                                                    <div className="flex gap-2">
+                                                        {record.meter_opening_img_url && (
+                                                            <a
+                                                                href={`${import.meta.env.VITE_API_URL.replace('/api', '')}/${record.meter_opening_img_url}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                                                                title="Opening Meter"
+                                                            >
+                                                                <ImageIcon className="w-4 h-4" />
+                                                                <span className="text-[9px] font-bold">O</span>
+                                                            </a>
+                                                        )}
+                                                        {record.meter_closing_img_url && (
+                                                            <a
+                                                                href={`${import.meta.env.VITE_API_URL.replace('/api', '')}/${record.meter_closing_img_url}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="text-emerald-600 hover:text-emerald-800 flex items-center gap-1"
+                                                                title="Closing Meter"
+                                                            >
+                                                                <ImageIcon className="w-4 h-4" />
+                                                                <span className="text-[9px] font-bold">C</span>
+                                                            </a>
+                                                        )}
+                                                    </div>
                                                 </div>
                                                 <div className="flex items-center space-x-3 text-slate-700">
                                                     <div className="flex flex-col">
