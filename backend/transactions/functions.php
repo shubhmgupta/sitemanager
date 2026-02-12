@@ -68,19 +68,20 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
 
         $params = [":site_id" => $site_id];
 
-        if ($from_date) {
+        if ($from_date && $from_date !== '') {
             $sql .= " AND DATE(t.created_at) >= :from_date";
             $params[":from_date"] = $from_date;
         }
 
-        if ($to_date) {
+        if ($to_date && $to_date !== '') {
             $sql .= " AND DATE(t.created_at) <= :to_date";
             $params[":to_date"] = $to_date;
         }
 
-        if ($account_id) {
-            $sql .= " AND (t.from_account_id = :account_id OR t.to_account_id = :account_id)";
-            $params[":account_id"] = $account_id;
+        if ($account_id !== null && $account_id !== '' && $account_id !== 'all') {
+            $sql .= " AND (t.from_account_id = :acc_id1 OR t.to_account_id = :acc_id2)";
+            $params[":acc_id1"] = $account_id;
+            $params[":acc_id2"] = $account_id;
         }
 
         $sql .= " ORDER BY t.id DESC";
@@ -96,7 +97,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
     } catch (PDOException $e) {
         return [
             "status"  => false,
-            "message" => "Failed to fetch transactions"
+            "message" => "Failed to fetch transactions: " . $e->getMessage()
         ];
     }
 }
