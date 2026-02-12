@@ -91,9 +91,6 @@ const Layout = ({ children }) => {
             )}>
                 <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 bg-slate-900 rounded flex items-center justify-center">
-                            <span className="text-white font-bold text-sm">SM</span>
-                        </div>
                         <span className="font-bold text-base tracking-tight">SiteManager</span>
                     </div>
                     {/* Close button for mobile */}

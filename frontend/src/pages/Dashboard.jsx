@@ -53,7 +53,7 @@ const Dashboard = () => {
                     return (
                         <div key={i} className="bg-white p-5 rounded border border-slate-200 shadow-sm hover:border-slate-400 transition-colors">
                             <div className="flex justify-between items-start mb-3">
-                                <div className={`w-10 h-10 rounded ${stat.color} flex items-center justify-center text-white`}>
+                                <div className={`w-10 h-10 rounded ${stat.color} flex items-center justify-center text-black`}>
                                     <Icon className="w-5 h-5" />
                                 </div>
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-50 text-slate-400 border border-slate-100 uppercase tracking-tighter">
@@ -120,7 +120,7 @@ const Dashboard = () => {
                             { label: 'Vehicles', desc: 'Add Transactions', icon: Truck, color: 'text-emerald-600', bg: 'bg-emerald-50', path: '/vehicles' },
                             { label: 'Transfers', desc: 'Move funds', icon: ArrowRightLeft, color: 'text-blue-600', bg: 'bg-blue-50', path: '/transactions' },
                             { label: 'Accounts', desc: 'Balances', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50', path: '/accounts' },
-                            { label: 'Staffing', desc: 'Permission', icon: Users, color: 'text-rose-600', bg: 'bg-rose-50', path: '/users' },
+                            { label: 'Users', desc: 'Manage users', icon: Users, color: 'text-rose-600', bg: 'bg-rose-50', path: '/users' },
                         ].map((action, i) => (
                             <Link key={i} to={action.path} className="flex items-center space-x-3 p-3 rounded border border-transparent hover:border-slate-100 hover:bg-slate-50 transition-colors group">
                                 <div className={`w-10 h-10 rounded ${action.bg} ${action.color} flex items-center justify-center shrink-0`}>
