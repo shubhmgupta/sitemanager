@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee, History, User } from 'lucide-react';
+import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee, History as HistoryIcon, User } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
@@ -27,7 +27,7 @@ const Dashboard = () => {
         }
     };
 
-    const icons = [Users, Truck, Wallet, History];
+    const icons = [Users, Truck, Wallet, HistoryIcon];
 
     if (loading) {
         return (
@@ -99,6 +99,8 @@ const Dashboard = () => {
                                                 t.from_account_type === 'expense' ? "text-rose-600" :
                                                     "text-slate-900"
                                         )}>
+                                            {t.to_account_type === 'income' && <span className="mr-1">+</span>}
+                                            {t.from_account_type === 'expense' && <span className="mr-1">-</span>}
                                             <IndianRupee className="w-3.5 h-3.5 mr-0.5" />
                                             {parseFloat(t.amount).toLocaleString()}
                                         </p>

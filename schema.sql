@@ -67,10 +67,12 @@ CREATE TABLE IF NOT EXISTS transactions (
     amount DECIMAL(10,2) NOT NULL,
     payment_mode_id INT NOT NULL,
     narration VARCHAR(255),
+    created_by INT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (site_id) REFERENCES sites(id),
     FOREIGN KEY (from_account_id) REFERENCES accounts(id),
     FOREIGN KEY (to_account_id) REFERENCES accounts(id),
-    FOREIGN KEY (payment_mode_id) REFERENCES payment_modes(id)
+    FOREIGN KEY (payment_mode_id) REFERENCES payment_modes(id),
+    FOREIGN KEY (created_by) REFERENCES users(id)
 );

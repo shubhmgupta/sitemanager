@@ -11,7 +11,8 @@ import {
     Wallet,
     LogOut,
     Menu,
-    X
+    X,
+    History as HistoryIcon // Renamed History import to HistoryIcon
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'react-hot-toast';
@@ -71,6 +72,7 @@ const Layout = ({ children }) => {
         { name: 'Vehicles', icon: Truck, path: '/vehicles', role: 'admin' },
         { name: 'Vehicle Records', icon: ClipboardList, path: '/vehicle-records' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
+        { name: 'All Transactions', icon: HistoryIcon, path: '/all-transactions', role: 'admin' },
         { name: 'Accounts', icon: Wallet, path: '/accounts', role: 'admin' },
     ];
 

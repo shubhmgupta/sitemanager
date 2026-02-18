@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History as HistoryIcon, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
@@ -258,7 +258,7 @@ const Accounts = () => {
                                         onClick={() => fetchLedger(account)}
                                         className="flex items-center space-x-2 text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-900 hover:text-white px-3 py-2 rounded uppercase tracking-tighter transition-all"
                                     >
-                                        <History className="w-4 h-4" />
+                                        <HistoryIcon className="w-4 h-4" />
                                         <span>Ledger</span>
                                     </button>
                                 </div>
@@ -362,7 +362,7 @@ const Accounts = () => {
                         <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between bg-slate-50 gap-4">
                             <div className="flex items-center space-x-3">
                                 <div className="w-10 h-10 rounded bg-slate-900 text-white flex items-center justify-center">
-                                    <History className="w-5 h-5" />
+                                    <HistoryIcon className="w-5 h-5" />
                                 </div>
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest leading-none mb-1">Passbook: {selectedAccount?.name}</h3>
@@ -451,6 +451,7 @@ const Accounts = () => {
                                                     <td className="px-5 py-4 text-right">
                                                         {item.entry_type === 'debit' ? (
                                                             <span className="inline-flex items-center text-rose-600 font-black text-sm">
+                                                                <span className="mr-0.5">-</span>
                                                                 <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
                                                                 {parseFloat(item.amount).toLocaleString()}
                                                             </span>
@@ -459,6 +460,7 @@ const Accounts = () => {
                                                     <td className="px-5 py-4 text-right">
                                                         {item.entry_type === 'credit' ? (
                                                             <span className="inline-flex items-center text-emerald-600 font-black text-sm">
+                                                                <span className="mr-0.5">+</span>
                                                                 <ArrowDownLeft className="w-3.5 h-3.5 mr-0.5" />
                                                                 {parseFloat(item.amount).toLocaleString()}
                                                             </span>

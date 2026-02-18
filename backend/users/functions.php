@@ -82,7 +82,7 @@ function getUsers($db, $site_id = null) {
     try {
         $sql = "
             SELECT 
-                u.id, u.name, u.username, u.role, s.site_name AS site_name,
+                u.id, u.name, u.username, u.role, u.site_id, s.site_name AS site_name,
                 (
                     SELECT COALESCE(SUM(t.amount), 0)
                     FROM transactions t
@@ -95,7 +95,7 @@ function getUsers($db, $site_id = null) {
                     WHERE a.user_id = u.id AND a.type = 'user'
                 ) AS balance
             FROM users u
-            JOIN sites s ON u.site_id = s.id
+            LEFT JOIN sites s ON u.site_id = s.id
         ";
 
         $params = [];

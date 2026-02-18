@@ -1,5 +1,5 @@
 <?php
-$DB_HOST = "localhost";
+$DB_HOST = "127.0.0.1";
 $DB_NAME = "site_management";
 $DB_USER = "root";
 $DB_PASS = "";
@@ -16,5 +16,10 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    die("Database connection failed: " . $e->getMessage());
+    header("Content-Type: application/json");
+    echo json_encode([
+        "status" => false, 
+        "message" => "Database connection failed. Please check if MySQL is running."
+    ]);
+    exit;
 }

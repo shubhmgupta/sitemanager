@@ -99,7 +99,7 @@ const Users = () => {
                 name: user.name,
                 username: user.username,
                 password: '',
-                site_id: users.find(u => u.id === user.id)?.site_id || '',
+                site_id: user.site_id || '',
                 role: user.role || 'user'
             });
         } else {
@@ -176,52 +176,52 @@ const Users = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredUsers.map((user) => (
-                                    <tr key={user.id} className="hover:bg-slate-50/50 transition-colors group">
+                                filteredUsers.map((u) => (
+                                    <tr key={u.id} className="hover:bg-slate-50/50 transition-colors group">
                                         <td className="px-5 py-3">
                                             <div className="flex items-center space-x-3">
                                                 <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-xs group-hover:bg-slate-900 group-hover:text-white transition-colors shrink-0">
-                                                    {user.name.charAt(0)}
+                                                    {u.name.charAt(0)}
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-slate-800 text-sm">{user.name}</p>
-                                                    <p className="text-xs text-slate-400 font-medium tracking-tight">@{user.username}</p>
+                                                    <p className="font-bold text-slate-800 text-sm">{u.name}</p>
+                                                    <p className="text-xs text-slate-400 font-medium tracking-tight">@{u.username}</p>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="px-5 py-3">
                                             <span className={cn(
-                                                "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border",
-                                                user.role === 'admin'
+                                                "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
+                                                u.role === 'admin'
                                                     ? "bg-slate-900 text-white border-slate-900"
                                                     : "bg-slate-100 text-slate-500 border-slate-200"
                                             )}>
-                                                {user.role}
+                                                {u.role}
                                             </span>
                                         </td>
                                         <td className="px-5 py-3">
                                             <div className="flex items-center space-x-2 text-slate-500">
                                                 <MapPin className="w-3.5 h-3.5" />
-                                                <span className="text-xs font-medium">{user.site_name}</span>
+                                                <span className="text-xs font-medium">{u.site_name || 'No Site'}</span>
                                             </div>
                                         </td>
                                         <td className="px-5 py-3">
                                             <div className={cn(
                                                 "inline-flex items-center px-2.5 py-1 rounded text-xs font-bold uppercase border",
-                                                parseFloat(user.balance) >= 0
+                                                parseFloat(u.balance) >= 0
                                                     ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                                                     : "bg-rose-50 text-rose-600 border-rose-100"
                                             )}>
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
-                                                {parseFloat(user.balance).toLocaleString()}
+                                                {parseFloat(u.balance).toLocaleString()}
                                             </div>
                                         </td>
                                         <td className="px-5 py-3 text-right">
                                             <div className="flex items-center justify-end space-x-2">
-                                                <button onClick={() => openModal(user)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
                                                     <Edit2 className="w-4 h-4" />
                                                 </button>
-                                                <button onClick={() => handleDelete(user.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
                                                     <Trash2 className="w-4 h-4" />
                                                 </button>
                                             </div>

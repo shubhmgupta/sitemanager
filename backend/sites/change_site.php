@@ -1,6 +1,6 @@
 <?php
-require_once "../config/db.php";
 require_once "../middleware/middleware.php";
+require_once "../config/db.php";
 
 allowMethods(['POST']);
 authRequired();

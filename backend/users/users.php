@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json");
 
-require_once "functions.php";
 require_once "../middleware/middleware.php";
+require_once "functions.php";
 allowMethods(['POST']);
 authRequired();
 $action = $_POST['action'] ?? '';

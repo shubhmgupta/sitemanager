@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, History, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -118,7 +118,13 @@ const Transactions = () => {
         (t.to_account || '').toLowerCase().includes(search.toLowerCase())
     );
 
-    const totalAmount = filteredTransactions.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+    const totalAmount = filteredTransactions.reduce((sum, t) => {
+        const amt = parseFloat(t.amount || 0);
+        if (selectedAccount) {
+            return sum + (String(t.to_account_id) === String(selectedAccount) ? amt : -amt);
+        }
+        return sum + amt;
+    }, 0);
 
     return (
         <div className="space-y-6">
@@ -202,7 +208,7 @@ const Transactions = () => {
                     </div>
 
                     <div className="flex items-center space-x-2 text-xs text-slate-400 font-bold uppercase tracking-tighter">
-                        <History className="w-4 h-4" />
+                        <HistoryIcon className="w-4 h-4" />
                         <span>{filteredTransactions.length} Transactions</span>
                     </div>
                 </div>
@@ -256,10 +262,15 @@ const Transactions = () => {
                                         <td className="px-5 py-3 text-right">
                                             <span className={cn(
                                                 "font-black text-sm inline-flex items-center",
-                                                t.to_account_type === 'income' ? "text-emerald-600" :
-                                                    t.from_account_type === 'expense' ? "text-rose-600" :
-                                                        "text-indigo-600" // Standard transfer color
+                                                selectedAccount
+                                                    ? (String(t.to_account_id) === String(selectedAccount) ? "text-emerald-600" : "text-rose-600")
+                                                    : (t.to_account_type === 'income' ? "text-emerald-600" :
+                                                        t.from_account_type === 'expense' ? "text-rose-600" :
+                                                            "text-indigo-600")
                                             )}>
+                                                {selectedAccount && (
+                                                    <span className="mr-1">{String(t.to_account_id) === String(selectedAccount) ? '+' : '-'}</span>
+                                                )}
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
                                                 {parseFloat(t.amount).toLocaleString()}
                                             </span>
@@ -275,9 +286,15 @@ const Transactions = () => {
                         </tbody>
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
-                                <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">Total Aggregate:</td>
+                                <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
+                                    {selectedAccount ? 'Net Movement:' : 'Total Volume:'}
+                                </td>
                                 <td className="px-5 py-3 text-right">
-                                    <span className="font-black text-white text-sm inline-flex items-center">
+                                    <span className={cn(
+                                        "font-black text-sm inline-flex items-center",
+                                        selectedAccount && totalAmount < 0 ? "text-rose-400" : "text-white"
+                                    )}>
+                                        {selectedAccount && totalAmount > 0 && '+'}
                                         <IndianRupee className="w-3 h-3 mr-0.5" />
                                         {totalAmount.toLocaleString()}
                                     </span>

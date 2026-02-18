@@ -11,6 +11,7 @@ import Accounts from './pages/Accounts';
 import Vehicles from './pages/Vehicles';
 import VehicleRecords from './pages/VehicleRecords';
 import Transactions from './pages/Transactions';
+import AllTransactions from './pages/AllTransactions';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -74,6 +75,14 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <Transactions />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/all-transactions" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Layout>
+                <AllTransactions />
               </Layout>
             </ProtectedRoute>
           } />

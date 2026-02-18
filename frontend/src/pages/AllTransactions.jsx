@@ -1,0 +1,224 @@
+import { useState, useEffect } from 'react';
+import { History as HistoryIcon, ArrowRightLeft, Search, Loader2, Calendar, IndianRupee, Filter, RotateCcw, MapPin, ShieldCheck } from 'lucide-react';
+import api from '../api/axios';
+import { cn } from '../utils/cn';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
+
+const AllTransactions = () => {
+    const { user, siteChangeCounter } = useAuth();
+    const [transactions, setTransactions] = useState([]);
+    const [accounts, setAccounts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
+
+    // Filters
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
+    const [selectedAccount, setSelectedAccount] = useState('');
+
+    useEffect(() => {
+        fetchInitialData();
+    }, [siteChangeCounter, fromDate, toDate, selectedAccount]);
+
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
+        setLoading(true);
+        try {
+            const transParams = new URLSearchParams({ action: 'fetch_global_admin' });
+            if (fDate) transParams.append('from_date', fDate);
+            if (tDate) transParams.append('to_date', tDate);
+            if (accId) transParams.append('account_id', accId);
+
+            const [transRes, accRes] = await Promise.all([
+                api.post('/transactions/transaction.php', transParams),
+                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' }))
+            ]);
+
+            if (transRes.data.status) setTransactions(transRes.data.data);
+            if (accRes.data.status) setAccounts(accRes.data.data);
+        } catch (err) {
+            console.error(err);
+            toast.error("Failed to load global data");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleApplyFilters = () => {
+        fetchInitialData(fromDate, toDate, selectedAccount);
+    };
+
+    const handleResetFilters = () => {
+        setFromDate('');
+        setToDate('');
+        setSelectedAccount('');
+        fetchInitialData('', '', '');
+    };
+
+    const filteredTransactions = transactions.filter(t =>
+        (t.narration || t.site_name || '').toLowerCase().includes(search.toLowerCase()) ||
+        (t.from_account || '').toLowerCase().includes(search.toLowerCase()) ||
+        (t.to_account || '').toLowerCase().includes(search.toLowerCase()) ||
+        (t.created_by_name || '').toLowerCase().includes(search.toLowerCase())
+    );
+
+    const totalVolume = filteredTransactions.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900 leading-tight flex items-center">
+                        All Transactions
+                        <ShieldCheck className="w-5 h-5 ml-2 text-indigo-500" />
+                    </h1>
+                    <p className="text-sm text-slate-500 italic">Global administrator activity across all sites</p>
+                </div>
+            </div>
+
+            <div className="bg-white rounded border border-slate-200 shadow-sm overflow-hidden text-slate-900">
+                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
+                        <div className="relative max-w-xs w-full">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <input
+                                type="text"
+                                placeholder="Global search..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded text-sm outline-none focus:border-slate-400 transition-colors"
+                            />
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">From</span>
+                                <input
+                                    type="date"
+                                    value={fromDate}
+                                    onChange={(e) => setFromDate(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                />
+                            </div>
+                            <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">To</span>
+                                <input
+                                    type="date"
+                                    value={toDate}
+                                    onChange={(e) => setToDate(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                />
+                            </div>
+                            <button
+                                onClick={handleApplyFilters}
+                                className="p-2 bg-slate-900 text-white rounded hover:bg-black transition-colors"
+                            >
+                                <Filter className="w-4 h-4" />
+                            </button>
+                            <button
+                                onClick={handleResetFilters}
+                                className="p-2 bg-slate-100 text-slate-500 border border-slate-200 rounded hover:bg-slate-200 transition-colors"
+                            >
+                                <RotateCcw className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2 text-xs text-slate-400 font-bold uppercase tracking-tighter">
+                        <HistoryIcon className="w-4 h-4" />
+                        <span>{filteredTransactions.length} Global Entries</span>
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="border-b border-slate-100 bg-slate-50/30">
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site & Admin</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Date</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Movement</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50">
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                                        <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
+                                        <span className="text-xs font-medium uppercase tracking-tighter">Loading Global Repository...</span>
+                                    </td>
+                                </tr>
+                            ) : filteredTransactions.length === 0 ? (
+                                <tr>
+                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                        No global admin entries found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                filteredTransactions.map((t) => (
+                                    <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
+                                        <td className="px-5 py-3">
+                                            <div className="flex items-center space-x-2">
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
+                                                        <MapPin className="w-3 h-3 mr-1" />
+                                                        {t.site_name}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400 font-bold uppercase">By: {t.created_by_name}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <div className="flex flex-col">
+                                                <span className="font-bold text-slate-700 text-xs">{new Date(t.created_at).toLocaleDateString()}</span>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <div className="flex items-center justify-center space-x-2 text-[10px] font-bold">
+                                                <span className="px-1.5 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase">{t.from_account}</span>
+                                                <ArrowRightLeft className="w-3 h-3 text-slate-300" />
+                                                <span className="px-1.5 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase">{t.to_account}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-3 text-right">
+                                            <span className={cn(
+                                                "font-black text-sm inline-flex items-center",
+                                                t.to_account_type === 'income' ? "text-emerald-600" :
+                                                    t.from_account_type === 'expense' ? "text-rose-600" :
+                                                        "text-indigo-600"
+                                            )}>
+                                                <IndianRupee className="w-3 h-3 mr-0.5" />
+                                                {parseFloat(t.amount).toLocaleString()}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <div className="text-slate-500 text-xs italic truncate max-w-[200px]">
+                                                {t.narration || '-'}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                        <tfoot className="bg-slate-900 text-white">
+                            <tr>
+                                <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">Total Aggregate Volume:</td>
+                                <td className="px-5 py-3 text-right">
+                                    <span className="font-black text-white text-sm inline-flex items-center">
+                                        <IndianRupee className="w-3 h-3 mr-0.5" />
+                                        {totalVolume.toLocaleString()}
+                                    </span>
+                                </td>
+                                <td className="px-5 py-3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default AllTransactions;

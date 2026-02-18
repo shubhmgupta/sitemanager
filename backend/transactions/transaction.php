@@ -19,7 +19,8 @@ switch ($action) {
                 $_POST['to_account_id'] ?? '',
                 $_POST['amount'] ?? 0,
                 $_POST['payment_mode_id'] ?? '',
-                $_POST['narration'] ?? null
+                $_POST['narration'] ?? null,
+                $_SESSION['user_id']
             )
         );
         break;
@@ -32,6 +33,20 @@ switch ($action) {
                 $_POST['from_date'] ?? null,
                 $_POST['to_date'] ?? null,
                 $_POST['account_id'] ?? null
+            )
+        );
+        break;
+
+    case "fetch_global_admin":
+        roleRequired(['admin']);
+        echo json_encode(
+            getTransactions(
+                $db, 
+                null, // All sites
+                $_POST['from_date'] ?? null,
+                $_POST['to_date'] ?? null,
+                $_POST['account_id'] ?? null,
+                'admin' // Filter by admin role
             )
         );
         break;

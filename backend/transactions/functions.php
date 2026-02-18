@@ -2,7 +2,7 @@
 require_once "../config/db.php";
 
 /* CREATE TRANSACTION (DOUBLE ENTRY) */
-function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null) {
+function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null) {
 
     if ($from_account == $to_account) {
         return [
@@ -16,17 +16,18 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
 
         $stmt = $db->prepare("
             INSERT INTO transactions 
-            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration)
-            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration)
+            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by)
+            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by)
         ");
 
         $stmt->execute([
-            ":site_id"   => $site_id,
-            ":from_acc"  => $from_account,
-            ":to_acc"    => $to_account,
-            ":amount"    => $amount,
-            ":pmode"     => $payment_mode_id,
-            ":narration" => $narration
+            ":site_id"    => $site_id,
+            ":from_acc"   => $from_account,
+            ":to_acc"     => $to_account,
+            ":amount"     => $amount,
+            ":pmode"      => $payment_mode_id,
+            ":narration"  => $narration,
+            ":created_by" => $created_by
         ]);
 
         $db->commit();
@@ -46,7 +47,7 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
 }
 
 /* FETCH TRANSACTIONS (SITE-WISE) */
-function getTransactions($db, $site_id, $from_date = null, $to_date = null, $account_id = null) {
+function getTransactions($db, $site_id, $from_date = null, $to_date = null, $account_id = null, $creator_role = null) {
     try {
         $sql = "
             SELECT 
@@ -58,11 +59,18 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
                 fa.type AS from_account_type,
                 ta.name AS to_account,
                 ta.type AS to_account_type,
-                pm.name AS payment_mode
+                pm.name AS payment_mode,
+                t.from_account_id,
+                t.to_account_id,
+                s.site_name,
+                u.name AS created_by_name,
+                u.role AS created_by_role
             FROM transactions t
             LEFT JOIN accounts fa ON t.from_account_id = fa.id
             LEFT JOIN accounts ta ON t.to_account_id = ta.id
             LEFT JOIN payment_modes pm ON t.payment_mode_id = pm.id
+            LEFT JOIN sites s ON t.site_id = s.id
+            LEFT JOIN users u ON t.created_by = u.id
             WHERE 1=1
         ";
 
@@ -89,7 +97,12 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
             $params[":acc_id2"] = $account_id;
         }
 
-        $sql .= " ORDER BY t.id DESC";
+        if ($creator_role) {
+            $sql .= " AND u.role = :creator_role";
+            $params[":creator_role"] = $creator_role;
+        }
+
+        $sql .= " ORDER BY t.created_at ASC, t.id ASC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -174,7 +187,7 @@ function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_dat
             $params[":to_date"] = $to_date;
         }
 
-        $sql .= " ORDER BY t.created_at ASC";
+        $sql .= " ORDER BY t.created_at ASC, t.id ASC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
