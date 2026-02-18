@@ -14,7 +14,7 @@ const accountTypes = [
 import { toast } from 'react-hot-toast';
 
 const Accounts = () => {
-    const { siteChangeCounter } = useAuth();
+    const { user, siteChangeCounter } = useAuth();
     const [accounts, setAccounts] = useState([]);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
