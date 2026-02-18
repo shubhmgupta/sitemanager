@@ -9,6 +9,7 @@ const Transactions = () => {
     const { siteChangeCounter } = useAuth();
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
+    const [allAccounts, setAllAccounts] = useState([]);
     const [paymentModes, setPaymentModes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -40,14 +41,16 @@ const Transactions = () => {
             if (tDate) transParams.append('to_date', tDate);
             if (accId) transParams.append('account_id', accId);
 
-            const [transRes, accRes, modesRes] = await Promise.all([
+            const [transRes, accRes, allAccRes, modesRes] = await Promise.all([
                 api.post('/transactions/transaction.php', transParams),
                 api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
+                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch_list' })),
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
             ]);
 
             if (transRes.data.status) setTransactions(transRes.data.data);
             if (accRes.data.status) setAccounts(accRes.data.data);
+            if (allAccRes.data.status) setAllAccounts(allAccRes.data.data);
             if (modesRes.data.status) setPaymentModes(modesRes.data.data);
         } catch (err) {
             console.error(err);
@@ -99,7 +102,7 @@ const Transactions = () => {
 
     const openModal = () => {
         setFormData({
-            from_account_id: '',
+            from_account_id: accounts.length === 1 ? accounts[0].id : '',
             to_account_id: '',
             amount: '',
             payment_mode_id: '',
@@ -343,7 +346,7 @@ const Transactions = () => {
                                         className="w-full px-2 py-1.5 bg-emerald-50/30 border border-emerald-100 rounded text-[11px] outline-none focus:border-emerald-400 transition-all font-bold"
                                     >
                                         <option value="">Target</option>
-                                        {accounts.map(acc => (
+                                        {allAccounts.map(acc => (
                                             <option key={acc.id} value={acc.id}>{acc.name}</option>
                                         ))}
                                     </select>

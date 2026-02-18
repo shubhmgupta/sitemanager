@@ -178,13 +178,15 @@ const Accounts = () => {
                     <h1 className="text-2xl font-bold text-slate-900 leading-tight">Accounts</h1>
                     <p className="text-sm text-slate-500">Manage site finances and ledgers</p>
                 </div>
-                <button
-                    onClick={() => openModal()}
-                    className="flex items-center space-x-2 bg-slate-900 hover:bg-black text-white px-4 py-2 rounded text-sm transition-colors"
-                >
-                    <Plus className="w-4 h-4" />
-                    <span className="font-bold uppercase tracking-wider">Add Account</span>
-                </button>
+                {user?.role === 'admin' && (
+                    <button
+                        onClick={() => openModal()}
+                        className="flex items-center space-x-2 bg-slate-900 hover:bg-black text-white px-4 py-2 rounded text-sm transition-colors"
+                    >
+                        <Plus className="w-4 h-4" />
+                        <span className="font-bold uppercase tracking-wider">Add Account</span>
+                    </button>
+                )}
             </div>
 
             <div className="bg-white p-4 rounded border border-slate-200 shadow-sm">
@@ -219,14 +221,16 @@ const Accounts = () => {
                                     <div className={`w-10 h-10 rounded ${typeInfo.bg} flex items-center justify-center ${typeInfo.color} border border-slate-100`}>
                                         <typeInfo.icon className="w-5 h-5" />
                                     </div>
-                                    <div className="flex items-center space-x-1">
-                                        <button onClick={() => openModal(account)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                            <Edit2 className="w-4 h-4" />
-                                        </button>
-                                        <button onClick={() => handleDelete(account.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
+                                    {user?.role === 'admin' && (
+                                        <div className="flex items-center space-x-1">
+                                            <button onClick={() => openModal(account)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                <Edit2 className="w-4 h-4" />
+                                            </button>
+                                            <button onClick={() => handleDelete(account.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div>

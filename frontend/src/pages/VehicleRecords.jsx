@@ -217,7 +217,7 @@ const VehicleRecords = () => {
                                     <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Vehicle</th>
                                     <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Opening</th>
                                     <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Closing</th>
-                                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Distance</th>
+                                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Usage (Hrs)</th>
                                     <th className="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Images</th>
                                 </tr>
                             </thead>
@@ -245,7 +245,7 @@ const VehicleRecords = () => {
                                         </td>
                                         <td className="px-4 py-3">
                                             <span className="inline-flex items-center px-2.5 py-1 bg-slate-900 text-white text-xs font-black rounded">
-                                                {record.closing_meter - record.opening_meter} km
+                                                {record.closing_meter - record.opening_meter} hrs
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
@@ -333,25 +333,25 @@ const VehicleRecords = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Meter</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Reading (Hrs)</label>
                                     <input
                                         type="number"
                                         required
                                         value={formData.opening_meter}
                                         onChange={(e) => setFormData({ ...formData, opening_meter: e.target.value })}
                                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 font-bold"
-                                        placeholder="0"
+                                        placeholder="0.0"
                                     />
                                 </div>
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Meter</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Reading (Hrs)</label>
                                     <input
                                         type="number"
                                         required
                                         value={formData.closing_meter}
                                         onChange={(e) => setFormData({ ...formData, closing_meter: e.target.value })}
                                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 font-bold"
-                                        placeholder="0"
+                                        placeholder="0.0"
                                     />
                                 </div>
                             </div>

@@ -74,7 +74,7 @@ function deleteAccount($db, $id) {
 }
 
 /* FETCH ACCOUNTS (SITE-WISE) */
-function getAccounts($db, $site_id, $type = null) {
+function getAccounts($db, $site_id, $type = null, $user_id = null) {
     try {
         $sql = "
             SELECT 
@@ -99,6 +99,11 @@ function getAccounts($db, $site_id, $type = null) {
         if ($type) {
             $sql .= " AND a.type = :type";
             $params[":type"] = $type;
+        }
+
+        if ($user_id) {
+            $sql .= " AND a.user_id = :user_id";
+            $params[":user_id"] = $user_id;
         }
 
         $sql .= " ORDER BY a.id DESC";
@@ -143,6 +148,23 @@ function getAccountBalance($account_id, $db) {
         return $credit - $debit;
     } catch (PDOException $e) {
         return 0;
+    }
+}
+
+/* FETCH ACCOUNT LIST (FOR SELECTION) */
+function getAccountList($db, $site_id) {
+    try {
+        $stmt = $db->prepare("SELECT id, name, type FROM accounts WHERE site_id = :site_id ORDER BY name ASC");
+        $stmt->execute([":site_id" => $site_id]);
+        return [
+            "status" => true,
+            "data"   => $stmt->fetchAll()
+        ];
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to fetch account list"
+        ];
     }
 }
 

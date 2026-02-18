@@ -256,7 +256,7 @@ const Vehicles = () => {
                                                 <button
                                                     onClick={() => openRecordModal(vehicle)}
                                                     className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-blue-600 transition-colors"
-                                                    title="Meter Readings"
+                                                    title="Usage Records"
                                                 >
                                                     <ClipboardList className="w-4 h-4" />
                                                 </button>
@@ -350,7 +350,7 @@ const Vehicles = () => {
                         <div className="flex-1 overflow-y-auto p-5 flex flex-col md:flex-row gap-6">
                             {/* Record Form */}
                             <div className="w-full md:w-1/2 space-y-5">
-                                <h4 className="text-xs font-black text-slate-900 uppercase tracking-tighter border-b border-slate-100 pb-2">New Meter Entry</h4>
+                                <h4 className="text-xs font-black text-slate-900 uppercase tracking-tighter border-b border-slate-100 pb-2">New Reading Entry</h4>
                                 <form onSubmit={handleRecordSubmit} className="space-y-4">
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reading Date</label>
@@ -364,31 +364,31 @@ const Vehicles = () => {
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Meter</label>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Reading (Hrs)</label>
                                             <input
                                                 type="number"
                                                 required
                                                 value={recordFormData.opening_meter}
                                                 onChange={(e) => setRecordFormData({ ...recordFormData, opening_meter: e.target.value })}
                                                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 font-bold"
-                                                placeholder="0"
+                                                placeholder="0.0"
                                             />
                                         </div>
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Meter</label>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Reading (Hrs)</label>
                                             <input
                                                 type="number"
                                                 required
                                                 value={recordFormData.closing_meter}
                                                 onChange={(e) => setRecordFormData({ ...recordFormData, closing_meter: e.target.value })}
                                                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 font-bold"
-                                                placeholder="0"
+                                                placeholder="0.0"
                                             />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Meter Photo</label>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Opening Photo</label>
                                             <div className="relative group/file">
                                                 <input
                                                     type="file"
@@ -416,7 +416,7 @@ const Vehicles = () => {
                                             </div>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Meter Photo</label>
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Closing Photo</label>
                                             <div className="relative group/file">
                                                 <input
                                                     type="file"
@@ -509,9 +509,9 @@ const Vehicles = () => {
                                                         <span className="text-xs font-bold font-mono text-slate-900">{record.closing_meter}</span>
                                                     </div>
                                                     <div className="flex-1 text-right">
-                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter block">Running</span>
+                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter block">Usage</span>
                                                         <span className="text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded leading-none">
-                                                            {record.closing_meter - record.opening_meter} km
+                                                            {record.closing_meter - record.opening_meter} hrs
                                                         </span>
                                                     </div>
                                                 </div>
