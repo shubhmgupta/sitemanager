@@ -69,12 +69,16 @@ function deleteSite($db, $id) {
     }
 }
 
-function getSites($db) {
+function getSites($db, $role = 'admin', $assigned_id = null) {
     try {
-        $stmt = $db->query(
-            "SELECT * FROM sites ORDER BY id DESC"
-        );
-        $sites = $stmt->fetchAll();
+        if ($role === 'admin') {
+            $stmt = $db->query("SELECT * FROM sites ORDER BY id DESC");
+            $sites = $stmt->fetchAll();
+        } else {
+            $stmt = $db->prepare("SELECT * FROM sites WHERE id = :id");
+            $stmt->execute([':id' => $assigned_id]);
+            $sites = $stmt->fetchAll();
+        }
 
         return [
             "status" => true,

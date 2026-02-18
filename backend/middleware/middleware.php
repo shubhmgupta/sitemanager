@@ -7,6 +7,7 @@ header("Content-Type: application/json");
 
 // Configure session cookie for cross-site usage (SameSite=None, Secure)
 // This is required when backend and frontend are on different domains
+/*
 $session_options = [
     'lifetime' => 0,
     'path' => '/',
@@ -35,6 +36,7 @@ if (PHP_VERSION_ID >= 70300) {
         $session_options['httponly']
     );
 }
+*/
 
 session_start();
 

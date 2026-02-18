@@ -1,43 +1,35 @@
 <?php
+require_once "../config/db.php";
 require_once "../middleware/middleware.php";
-require_once "functions.php";
 
 allowMethods(['POST']);
 authRequired();
 
-$site_id = $_POST['site_id'] ?? '';
+// ONLY ADMIN CAN CHANGE SITES
+if (($_SESSION['role'] ?? 'user') !== 'admin') {
+    jsonResponse(false, "Only admin can change sites");
+}
 
-if (empty($site_id) || $site_id === 'null') {
+$site_id = $_POST['site_id'] ?? null;
+
+// If site_id is empty/null, it means "All Sites" (Admin only)
+if (!$site_id) {
     $_SESSION['site_id'] = null;
-    $_SESSION['site_name'] = 'All Sites';
-    
-    jsonResponse(true, "Switched to All Sites", [
-        "site_id" => null,
-        "site_name" => "All Sites"
-    ]);
-    exit;
+    jsonResponse(true, "Switched to All Sites", ["site_id" => null, "site_name" => "All Sites"]);
 }
 
-try {
-    // Verify site exists and get its name
-    $stmt = $db->prepare("SELECT id, site_name FROM sites WHERE id = :id");
-    $stmt->execute([':id' => $site_id]);
-    $site = $stmt->fetch();
+// Check if site exists
+$stmt = $db->prepare("SELECT site_name FROM sites WHERE id = ?");
+$stmt->execute([$site_id]);
+$site = $stmt->fetch();
 
-    if (!$site) {
-        jsonResponse(false, "Invalid Site ID");
-    }
-
-    // Update session
-    $_SESSION['site_id'] = $site['id'];
-    $_SESSION['site_name'] = $site['site_name'];
-
-    jsonResponse(true, "Site switched successfully", [
-        "site_id" => $site['id'],
-        "site_name" => $site['site_name']
-    ]);
-
-} catch (PDOException $e) {
-    jsonResponse(false, "Failed to switch site");
+if (!$site) {
+    jsonResponse(false, "Site not found");
 }
-?>
+
+$_SESSION['site_id'] = $site_id;
+
+jsonResponse(true, "Site changed successfully", [
+    "site_id" => $site_id,
+    "site_name" => $site['site_name']
+]);

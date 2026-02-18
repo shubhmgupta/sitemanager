@@ -1,20 +1,21 @@
 <?php
 require_once "../config/db.php";
 
-function createUser($db, $name, $username, $password, $site_id) {
+function createUser($db, $name, $username, $password, $site_id, $role = 'user') {
     try {
         $hash = password_hash($password, PASSWORD_BCRYPT);
 
         $stmt = $db->prepare("
-            INSERT INTO users (name, username, password, site_id)
-            VALUES (:name, :username, :password, :site_id)
+            INSERT INTO users (name, username, password, site_id, role)
+            VALUES (:name, :username, :password, :site_id, :role)
         ");
 
         $stmt->execute([
             ":name"     => $name,
             ":username" => $username,
             ":password" => $hash,
-            ":site_id"  => $site_id
+            ":site_id"  => $site_id,
+            ":role"     => $role
         ]);
 
         return [
@@ -29,13 +30,14 @@ function createUser($db, $name, $username, $password, $site_id) {
     }
 }
 
-function updateUser($db, $id, $name, $username, $site_id) {
+function updateUser($db, $id, $name, $username, $site_id, $role = 'user') {
     try {
         $stmt = $db->prepare("
             UPDATE users 
             SET name = :name,
                 username = :username,
-                site_id = :site_id
+                site_id = :site_id,
+                role = :role
             WHERE id = :id
         ");
 
@@ -43,7 +45,8 @@ function updateUser($db, $id, $name, $username, $site_id) {
             ":id"       => $id,
             ":name"     => $name,
             ":username" => $username,
-            ":site_id"  => $site_id
+            ":site_id"  => $site_id,
+            ":role"     => $role
         ]);
 
         return [
@@ -79,7 +82,7 @@ function getUsers($db, $site_id = null) {
     try {
         $sql = "
             SELECT 
-                u.id, u.name, u.username, s.site_name AS site_name,
+                u.id, u.name, u.username, u.role, s.site_name AS site_name,
                 (
                     SELECT COALESCE(SUM(t.amount), 0)
                     FROM transactions t
@@ -100,6 +103,10 @@ function getUsers($db, $site_id = null) {
             $sql .= " WHERE u.site_id = :site_id";
             $params[":site_id"] = $site_id;
         }
+
+        // If not admin, maybe they shouldn't even reach here or only see themselves
+        // But the middleware handles authRequired. 
+        // Let's add role check here if needed.
 
         $sql .= " ORDER BY u.id DESC";
 

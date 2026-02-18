@@ -6,15 +6,25 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const Users = () => {
-    const { siteChangeCounter } = useAuth();
+    const { user, siteChangeCounter } = useAuth();
     const [users, setUsers] = useState([]);
     const [sites, setSites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState(null);
-    const [formData, setFormData] = useState({ name: '', username: '', password: '', site_id: '' });
+    const [formData, setFormData] = useState({ name: '', username: '', password: '', site_id: '', role: 'user' });
     const [submitting, setSubmitting] = useState(false);
+
+    if (user?.role !== 'admin') {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] text-slate-400">
+                <Shield className="w-12 h-12 mb-4 text-rose-500 opacity-20" />
+                <h2 className="text-lg font-bold text-slate-900">Access Denied</h2>
+                <p className="text-sm">You do not have permission to manage users.</p>
+            </div>
+        );
+    }
 
     useEffect(() => {
         fetchInitialData();
@@ -44,7 +54,8 @@ const Users = () => {
                 action,
                 name: formData.name,
                 username: formData.username,
-                site_id: formData.site_id
+                site_id: formData.site_id,
+                role: formData.role
             });
             if (editingUser) params.append('id', editingUser.id);
             else params.append('password', formData.password);
@@ -88,11 +99,12 @@ const Users = () => {
                 name: user.name,
                 username: user.username,
                 password: '',
-                site_id: users.find(u => u.id === user.id)?.site_id || ''
+                site_id: users.find(u => u.id === user.id)?.site_id || '',
+                role: user.role || 'user'
             });
         } else {
             setEditingUser(null);
-            setFormData({ name: '', username: '', password: '', site_id: '' });
+            setFormData({ name: '', username: '', password: '', site_id: '', role: 'user' });
         }
         setIsModalOpen(true);
     };
@@ -100,7 +112,7 @@ const Users = () => {
     const closeModal = () => {
         setIsModalOpen(false);
         setEditingUser(null);
-        setFormData({ name: '', username: '', password: '', site_id: '' });
+        setFormData({ name: '', username: '', password: '', site_id: '', role: 'user' });
     };
 
     const filteredUsers = users.filter(u =>
@@ -143,6 +155,7 @@ const Users = () => {
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/30">
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">User Profile</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Access</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Balance</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
@@ -175,6 +188,16 @@ const Users = () => {
                                                     <p className="text-xs text-slate-400 font-medium tracking-tight">@{user.username}</p>
                                                 </div>
                                             </div>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <span className={cn(
+                                                "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border",
+                                                user.role === 'admin'
+                                                    ? "bg-slate-900 text-white border-slate-900"
+                                                    : "bg-slate-100 text-slate-500 border-slate-200"
+                                            )}>
+                                                {user.role}
+                                            </span>
                                         </td>
                                         <td className="px-5 py-3">
                                             <div className="flex items-center space-x-2 text-slate-500">
@@ -264,19 +287,33 @@ const Users = () => {
                                 )}
                             </div>
 
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Assign Site</label>
-                                <select
-                                    required
-                                    value={formData.site_id}
-                                    onChange={(e) => setFormData({ ...formData, site_id: e.target.value })}
-                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all"
-                                >
-                                    <option value="">Select a site</option>
-                                    {sites.map(site => (
-                                        <option key={site.id} value={site.id}>{site.site_name || site.name}</option>
-                                    ))}
-                                </select>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Assign Site</label>
+                                    <select
+                                        required
+                                        value={formData.site_id}
+                                        onChange={(e) => setFormData({ ...formData, site_id: e.target.value })}
+                                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-medium"
+                                    >
+                                        <option value="">Select Site</option>
+                                        {sites.map(site => (
+                                            <option key={site.id} value={site.id}>{site.site_name || site.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">User Role</label>
+                                    <select
+                                        required
+                                        value={formData.role}
+                                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-medium"
+                                    >
+                                        <option value="user">User</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div className="flex gap-3 pt-2">

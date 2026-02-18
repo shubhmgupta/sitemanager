@@ -28,6 +28,7 @@ $stmt = $db->prepare("
         u.username,
         u.password,
         u.site_id,
+        u.role,
         s.site_name AS site_name
     FROM users u
     JOIN sites s ON s.id = u.site_id
@@ -55,6 +56,7 @@ session_regenerate_id(true);
 $_SESSION['logged_in'] = true;
 $_SESSION['user_id']   = $user['id'];
 $_SESSION['site_id']   = $user['site_id'];
+$_SESSION['role']      = $user['role'];
 
 $response = [
     "status"  => true,
@@ -64,6 +66,7 @@ $response = [
         "name"      => $user['name'],
         "username"  => $user['username'],
         "site_id"   => $user['site_id'],
+        "role"      => $user['role'],
         "site_name" => $user['site_name']
     ]
 ];

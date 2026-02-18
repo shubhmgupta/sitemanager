@@ -63,10 +63,15 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
             LEFT JOIN accounts fa ON t.from_account_id = fa.id
             LEFT JOIN accounts ta ON t.to_account_id = ta.id
             LEFT JOIN payment_modes pm ON t.payment_mode_id = pm.id
-            WHERE t.site_id = :site_id
+            WHERE 1=1
         ";
 
-        $params = [":site_id" => $site_id];
+        $params = [];
+
+        if ($site_id) {
+            $sql .= " AND t.site_id = :site_id";
+            $params[":site_id"] = $site_id;
+        }
 
         if ($from_date && $from_date !== '') {
             $sql .= " AND DATE(t.created_at) >= :from_date";
@@ -113,19 +118,22 @@ function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_dat
                     SUM(CASE WHEN to_account_id = :acc_c THEN amount ELSE 0 END) AS credit,
                     SUM(CASE WHEN from_account_id = :acc_d THEN amount ELSE 0 END) AS debit
                 FROM transactions
-                WHERE site_id = :site_id
-                AND (from_account_id = :f_acc OR to_account_id = :t_acc)
+                WHERE (from_account_id = :f_acc OR to_account_id = :t_acc)
                 AND DATE(created_at) < :from_date
             ";
-            $stmtOp = $db->prepare($sqlOp);
-            $stmtOp->execute([
-                ":site_id" => $site_id,
+            $paramsOp = [
                 ":acc_c"     => $account_id,
                 ":acc_d"     => $account_id,
                 ":f_acc"     => $account_id,
                 ":t_acc"     => $account_id,
                 ":from_date" => $from_date
-            ]);
+            ];
+            if ($site_id) {
+                $sqlOp .= " AND site_id = :site_id";
+                $paramsOp[":site_id"] = $site_id;
+            }
+            $stmtOp = $db->prepare($sqlOp);
+            $stmtOp->execute($paramsOp);
             $resOp = $stmtOp->fetch();
             $openingBalance = ($resOp['credit'] ?? 0) - ($resOp['debit'] ?? 0);
         }
@@ -142,16 +150,19 @@ function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_dat
                     ELSE 'debit'
                 END AS entry_type
             FROM transactions t
-            WHERE t.site_id = :site_id
-            AND (t.from_account_id = :f_acc1 OR t.to_account_id = :t_acc2)
+            WHERE (t.from_account_id = :f_acc1 OR t.to_account_id = :t_acc2)
         ";
 
         $params = [
-            ":site_id" => $site_id,
             ":f_acc1"     => $account_id,
             ":t_acc1"     => $account_id,
             ":t_acc2"     => $account_id
         ];
+
+        if ($site_id) {
+            $sql .= " AND t.site_id = :site_id";
+            $params[":site_id"] = $site_id;
+        }
 
         if ($from_date) {
             $sql .= " AND DATE(t.created_at) >= :from_date";

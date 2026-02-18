@@ -23,7 +23,7 @@ function App() {
           <Route path="/login" element={<Login />} />
 
           <Route path="/" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
                 <Dashboard />
               </Layout>
@@ -31,7 +31,7 @@ function App() {
           } />
 
           <Route path="/sites" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
                 <Sites />
               </Layout>
@@ -39,7 +39,7 @@ function App() {
           } />
 
           <Route path="/users" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
                 <Users />
               </Layout>
@@ -47,7 +47,7 @@ function App() {
           } />
 
           <Route path="/accounts" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
                 <Accounts />
               </Layout>
@@ -55,7 +55,7 @@ function App() {
           } />
 
           <Route path="/vehicles" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
                 <Vehicles />
               </Layout>

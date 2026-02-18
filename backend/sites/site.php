@@ -42,7 +42,7 @@ switch ($action) {
 
     case "fetch":
         echo json_encode(
-            getSites($db)
+            getSites($db, $_SESSION['role'] ?? 'user', $_SESSION['site_id'] ?? null)
         );
         break;
 

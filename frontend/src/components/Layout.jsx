@@ -65,14 +65,16 @@ const Layout = ({ children }) => {
     const closeSidebar = () => setIsSidebarOpen(false);
 
     const navItems = [
-        { name: 'Dashboard', icon: LayoutDashboard, path: '/' },
-        { name: 'Sites', icon: MapPin, path: '/sites' },
-        { name: 'Users', icon: Users, path: '/users' },
-        { name: 'Vehicles', icon: Truck, path: '/vehicles' },
+        { name: 'Dashboard', icon: LayoutDashboard, path: '/', role: 'admin' },
+        { name: 'Sites', icon: MapPin, path: '/sites', role: 'admin' },
+        { name: 'Users', icon: Users, path: '/users', role: 'admin' },
+        { name: 'Vehicles', icon: Truck, path: '/vehicles', role: 'admin' },
         { name: 'Vehicle Records', icon: ClipboardList, path: '/vehicle-records' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
-        { name: 'Accounts', icon: Wallet, path: '/accounts' },
+        { name: 'Accounts', icon: Wallet, path: '/accounts', role: 'admin' },
     ];
+
+    const filteredNavItems = navItems.filter(item => !item.role || item.role === user?.role);
 
     return (
         <div className="flex h-screen bg-slate-50 font-sans antialiased text-slate-900 overflow-hidden">
@@ -100,7 +102,7 @@ const Layout = ({ children }) => {
                 </div>
 
                 <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-                    {navItems.map((item) => (
+                    {filteredNavItems.map((item) => (
                         <NavLink
                             key={item.name}
                             to={item.path}
@@ -145,23 +147,32 @@ const Layout = ({ children }) => {
                             <Menu className="w-5 h-5 text-slate-600" />
                         </button>
 
-                        <div className="relative">
-                            <select
-                                value={user?.site_id || ''}
-                                onChange={handleSiteChange}
-                                className="appearance-none bg-slate-100 border border-slate-200 rounded pl-3 pr-8 py-1.5 text-xs font-bold text-slate-600 uppercase outline-none focus:border-slate-900 transition-all cursor-pointer hover:bg-slate-200"
-                            >
-                                <option value="">Select Site</option>
-                                {sites.map(site => (
-                                    <option key={site.id} value={site.id}>
-                                        {site.site_name}
-                                    </option>
-                                ))}
-                            </select>
-                            <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {user?.role === 'admin' ? (
+                            <div className="relative">
+                                <select
+                                    value={user?.site_id || ''}
+                                    onChange={handleSiteChange}
+                                    className="appearance-none bg-slate-100 border border-slate-200 rounded pl-3 pr-8 py-1.5 text-xs font-bold text-slate-600 uppercase outline-none focus:border-slate-900 transition-all cursor-pointer hover:bg-slate-200"
+                                >
+                                    <option value="">All Sites</option>
+                                    {sites.map(site => (
+                                        <option key={site.id} value={site.id}>
+                                            {site.site_name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
+                                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="flex items-center space-x-2 bg-slate-100 border border-slate-200 rounded px-3 py-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                                <span className="text-xs font-bold text-slate-600 uppercase">
+                                    {user?.site_name || 'Assigned Site'}
+                                </span>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center space-x-2 md:space-x-4">

@@ -16,7 +16,8 @@ switch ($action) {
                 $_POST['name'] ?? '',
                 $_POST['username'] ?? '',
                 $_POST['password'] ?? '',
-                $_POST['site_id'] ?? ''
+                $_POST['site_id'] ?? '',
+                $_POST['role'] ?? 'user'
             )
         );
         break;
@@ -28,7 +29,8 @@ switch ($action) {
                 $_POST['id'] ?? '',
                 $_POST['name'] ?? '',
                 $_POST['username'] ?? '',
-                $_POST['site_id'] ?? ''
+                $_POST['site_id'] ?? '',
+                $_POST['role'] ?? 'user'
             )
         );
         break;
