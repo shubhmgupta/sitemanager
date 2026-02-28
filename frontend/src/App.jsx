@@ -8,8 +8,7 @@ import Dashboard from './pages/Dashboard';
 import Sites from './pages/Sites';
 import Users from './pages/Users';
 import Accounts from './pages/Accounts';
-import Vehicles from './pages/Vehicles';
-import VehicleRecords from './pages/VehicleRecords';
+import PaymentModes from './pages/PaymentModes';
 import Transactions from './pages/Transactions';
 import AllTransactions from './pages/AllTransactions';
 
@@ -55,18 +54,10 @@ function App() {
             </ProtectedRoute>
           } />
 
-          <Route path="/vehicles" element={
+          <Route path="/payment-modes" element={
             <ProtectedRoute allowedRoles={['admin']}>
               <Layout>
-                <Vehicles />
-              </Layout>
-            </ProtectedRoute>
-          } />
-
-          <Route path="/vehicle-records" element={
-            <ProtectedRoute>
-              <Layout>
-                <VehicleRecords />
+                <PaymentModes />
               </Layout>
             </ProtectedRoute>
           } />

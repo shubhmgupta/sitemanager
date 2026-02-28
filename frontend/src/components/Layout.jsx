@@ -5,8 +5,7 @@ import {
     LayoutDashboard,
     MapPin,
     Users,
-    Truck,
-    ClipboardList,
+    CreditCard,
     ArrowRightLeft,
     Wallet,
     LogOut,
@@ -69,11 +68,10 @@ const Layout = ({ children }) => {
         { name: 'Dashboard', icon: LayoutDashboard, path: '/', role: 'admin' },
         { name: 'Sites', icon: MapPin, path: '/sites', role: 'admin' },
         { name: 'Users', icon: Users, path: '/users', role: 'admin' },
-        { name: 'Vehicles', icon: Truck, path: '/vehicles', role: 'admin' },
-        { name: 'Vehicle Records', icon: ClipboardList, path: '/vehicle-records' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
         { name: 'All Transactions', icon: HistoryIcon, path: '/all-transactions', role: 'admin' },
         { name: 'Accounts', icon: Wallet, path: '/accounts', role: 'admin' },
+        { name: 'Payment Modes', icon: CreditCard, path: '/payment-modes', role: 'admin' },
     ];
 
     const filteredNavItems = navItems.filter(item => !item.role || item.role === user?.role);
