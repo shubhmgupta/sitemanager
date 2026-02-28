@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2 } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
@@ -31,11 +31,33 @@ const Transactions = () => {
     });
     const [lightboxImage, setLightboxImage] = useState(null);
 
+    // Prevent flickering/double fetch
+    const lastFetchParams = useRef({ siteId: null, accId: null, fDate: '', tDate: '' });
+
     useEffect(() => {
-        fetchInitialData();
+        // Only run if params actually changed from what we last FETCHED
+        const currentParams = JSON.stringify({
+            siteId: siteChangeCounter,
+            accId: selectedAccount,
+            fDate: fromDate,
+            tDate: toDate
+        });
+        const lastParams = JSON.stringify(lastFetchParams.current);
+
+        if (currentParams !== lastParams) {
+            fetchInitialData();
+        }
     }, [siteChangeCounter, fromDate, toDate, selectedAccount]);
 
     const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
+        // Update ref immediately to "lock" this fetch
+        lastFetchParams.current = {
+            siteId: siteChangeCounter,
+            accId: accId,
+            fDate,
+            tDate
+        };
+
         setLoading(true);
         try {
             // For non-admin users, if no account is selected, we must fetch accounts first to auto-select one
@@ -75,7 +97,16 @@ const Transactions = () => {
             ]);
 
             if (transRes.data.status) setTransactions(transRes.data.data);
-            if (accRes.data.status) setAccounts(accRes.data.data);
+            if (accRes.data.status) {
+                setAccounts(accRes.data.data);
+                // Initialize with first account if none selected
+                if (accRes.data.data.length > 0 && !selectedAccount) {
+                    const firstAccId = accRes.data.data[0].id;
+                    setSelectedAccount(firstAccId);
+                    // Also update the ref so the useEffect triggered by setSelectedAccount knows we already did it
+                    lastFetchParams.current.accId = firstAccId;
+                }
+            }
             if (allAccRes.data.status) setAllAccounts(allAccRes.data.data);
             if (modesRes.data.status) setPaymentModes(modesRes.data.data);
         } catch (err) {
@@ -158,10 +189,7 @@ const Transactions = () => {
 
     const totalAmount = filteredTransactions.reduce((sum, t) => {
         const amt = parseFloat(t.amount || 0);
-        if (selectedAccount) {
-            return sum + (String(t.to_account_id) === String(selectedAccount) ? amt : -amt);
-        }
-        return sum + amt;
+        return sum + (String(t.to_account_id) === String(selectedAccount) ? amt : -amt);
     }, 0);
 
     return (
@@ -200,13 +228,9 @@ const Transactions = () => {
                                 <select
                                     value={selectedAccount}
                                     onChange={(e) => setSelectedAccount(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
                                 >
-                                    {user?.role === 'admin' ? (
-                                        <option value="">All Accounts</option>
-                                    ) : (
-                                        <option value="" disabled>Select Account</option>
-                                    )}
+                                    <option value="" disabled>Select Account</option>
                                     {accounts.map(account => (
                                         <option key={account.id} value={account.id}>
                                             {account.name}
@@ -343,19 +367,19 @@ const Transactions = () => {
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
                                 <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
-                                    {selectedAccount ? 'Net Movement:' : 'Total Volume:'}
+                                    Net Movement:
                                 </td>
                                 <td className="px-5 py-3 text-right">
                                     <span className={cn(
                                         "font-black text-sm inline-flex items-center",
-                                        selectedAccount && totalAmount < 0 ? "text-rose-400" : "text-white"
+                                        totalAmount < 0 ? "text-rose-400" : "text-white"
                                     )}>
-                                        {selectedAccount && totalAmount > 0 && '+'}
+                                        {totalAmount > 0 && '+'}
                                         <IndianRupee className="w-3 h-3 mr-0.5" />
                                         {totalAmount.toLocaleString()}
                                     </span>
                                 </td>
-                                <td className="px-5 py-3"></td>
+                                <td colSpan="2" className="px-5 py-3"></td>
                             </tr>
                         </tfoot>
                     </table>

@@ -16,44 +16,44 @@ const AllTransactions = () => {
     // Filters
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
-    const [selectedAccount, setSelectedAccount] = useState('');
 
     useEffect(() => {
         fetchInitialData();
-    }, [siteChangeCounter, fromDate, toDate, selectedAccount]);
+    }, [siteChangeCounter, fromDate, toDate]);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate) => {
         setLoading(true);
         try {
             const transParams = new URLSearchParams({ action: 'fetch_global_admin' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
-            if (accId) transParams.append('account_id', accId);
 
-            const [transRes, accRes] = await Promise.all([
-                api.post('/transactions/transaction.php', transParams),
-                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' }))
-            ]);
+            const transRes = await api.post('/transactions/transaction.php', transParams);
+            console.log("DEBUG: AllTransactions Response:", transRes.data);
 
-            if (transRes.data.status) setTransactions(transRes.data.data);
-            if (accRes.data.status) setAccounts(accRes.data.data);
+            if (transRes.data.status) {
+                const data = transRes.data.data || [];
+                setTransactions(data);
+                toast.success(`Loaded ${data.length} transactions`, { id: 'fetch-global' });
+            } else {
+                toast.error(transRes.data.message || "Failed to fetch transactions");
+            }
         } catch (err) {
-            console.error(err);
-            toast.error("Failed to load global data");
+            console.error("DEBUG: Fetch Error:", err);
+            toast.error("Failed to load global data: " + (err.response?.data?.message || err.message));
         } finally {
             setLoading(false);
         }
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData(fromDate, toDate, selectedAccount);
+        fetchInitialData(fromDate, toDate);
     };
 
     const handleResetFilters = () => {
         setFromDate('');
         setToDate('');
-        setSelectedAccount('');
-        fetchInitialData('', '', '');
+        fetchInitialData('', '');
     };
 
     const filteredTransactions = transactions.filter(t =>
@@ -146,14 +146,14 @@ const AllTransactions = () => {
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan="6" className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading Global Repository...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan="6" className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No global admin entries found.
                                     </td>
                                 </tr>
@@ -165,7 +165,7 @@ const AllTransactions = () => {
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
                                                         <MapPin className="w-3 h-3 mr-1" />
-                                                        {t.site_name}
+                                                        {t.site_name || "N/A"}
                                                     </span>
                                                     <span className="text-[10px] text-slate-400 font-bold uppercase">By: {t.created_by_name}</span>
                                                 </div>
@@ -226,7 +226,7 @@ const AllTransactions = () => {
                                         {totalVolume.toLocaleString()}
                                     </span>
                                 </td>
-                                <td className="px-5 py-3"></td>
+                                <td colSpan="2" className="px-5 py-3 text-center text-xs font-bold uppercase opacity-50">Global Audit</td>
                             </tr>
                         </tfoot>
                     </table>
