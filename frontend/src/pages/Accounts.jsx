@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History as HistoryIcon, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History as HistoryIcon, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw, FileText } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +32,7 @@ const Accounts = () => {
     const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
     const [ledgerFromDate, setLedgerFromDate] = useState('');
     const [ledgerToDate, setLedgerToDate] = useState('');
+    const [lightboxImage, setLightboxImage] = useState(null);
 
     useEffect(() => {
         fetchInitialData();
@@ -418,6 +419,7 @@ const Accounts = () => {
                                     <tr className="border-b border-slate-100">
                                         <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>
                                         <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                                        <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                         <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Debit (-)</th>
                                         <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Credit (+)</th>
                                         <th className="px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Balance</th>
@@ -451,6 +453,19 @@ const Accounts = () => {
                                                         <div className="flex items-center text-slate-600 text-sm font-medium max-w-[200px] truncate" title={item.narration}>
                                                             {item.narration || 'Regular transfer'}
                                                         </div>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-center">
+                                                        {item.bill_url ? (
+                                                            <button
+                                                                onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${item.bill_url}`)}
+                                                                className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
+                                                                title="View Bill"
+                                                            >
+                                                                <FileText className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-slate-300">-</span>
+                                                        )}
                                                     </td>
                                                     <td className="px-5 py-4 text-right">
                                                         {item.entry_type === 'debit' ? (
@@ -507,6 +522,27 @@ const Accounts = () => {
                             </div>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Lightbox Modal */}
+            {lightboxImage && (
+                <div
+                    className="fixed inset-0 bg-black/99 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200"
+                    onClick={() => setLightboxImage(null)}
+                >
+                    <button
+                        onClick={() => setLightboxImage(null)}
+                        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    >
+                        <X className="w-6 h-6" />
+                    </button>
+                    <img
+                        src={lightboxImage}
+                        alt="Bill"
+                        className="max-w-full max-h-full object-contain shadow-2xl rounded-lg"
+                        onClick={(e) => e.stopPropagation()}
+                    />
                 </div>
             )}
         </div>

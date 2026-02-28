@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { History as HistoryIcon, ArrowRightLeft, Search, Loader2, Calendar, IndianRupee, Filter, RotateCcw, MapPin, ShieldCheck } from 'lucide-react';
+import { History as HistoryIcon, ArrowRightLeft, Search, Loader2, Calendar, IndianRupee, Filter, RotateCcw, MapPin, ShieldCheck, FileText, X, ImageIcon } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -11,6 +11,7 @@ const AllTransactions = () => {
     const [accounts, setAccounts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [lightboxImage, setLightboxImage] = useState(null);
 
     // Filters
     const [fromDate, setFromDate] = useState('');
@@ -138,6 +139,7 @@ const AllTransactions = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Date</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Movement</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
                             </tr>
                         </thead>
@@ -193,6 +195,19 @@ const AllTransactions = () => {
                                                 {parseFloat(t.amount).toLocaleString()}
                                             </span>
                                         </td>
+                                        <td className="px-5 py-3 text-center">
+                                            {t.bill_url ? (
+                                                <button
+                                                    onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
+                                                    className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
+                                                    title="View Bill"
+                                                >
+                                                    <FileText className="w-3.5 h-3.5" />
+                                                </button>
+                                            ) : (
+                                                <span className="text-slate-300">-</span>
+                                            )}
+                                        </td>
                                         <td className="px-5 py-3">
                                             <div className="text-slate-500 text-xs italic truncate max-w-[200px]">
                                                 {t.narration || '-'}
@@ -217,6 +232,27 @@ const AllTransactions = () => {
                     </table>
                 </div>
             </div>
+
+            {/* Lightbox Modal */}
+            {lightboxImage && (
+                <div
+                    className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200"
+                    onClick={() => setLightboxImage(null)}
+                >
+                    <button
+                        onClick={() => setLightboxImage(null)}
+                        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    >
+                        <X className="w-6 h-6" />
+                    </button>
+                    <img
+                        src={lightboxImage}
+                        alt="Bill"
+                        className="max-w-full max-h-full object-contain shadow-2xl rounded-lg"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
         </div>
     );
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2 } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -26,8 +26,10 @@ const Transactions = () => {
         to_account_id: '',
         amount: '',
         payment_mode_id: '',
-        narration: ''
+        narration: '',
+        bill: null
     });
+    const [lightboxImage, setLightboxImage] = useState(null);
 
     useEffect(() => {
         fetchInitialData();
@@ -103,12 +105,20 @@ const Transactions = () => {
         }
         setSubmitting(true);
         try {
-            const params = new URLSearchParams({
-                action: 'create',
-                ...formData
-            });
+            const fd = new FormData();
+            fd.append('action', 'create');
+            fd.append('from_account_id', formData.from_account_id);
+            fd.append('to_account_id', formData.to_account_id);
+            fd.append('amount', formData.amount);
+            fd.append('payment_mode_id', formData.payment_mode_id);
+            fd.append('narration', formData.narration);
+            if (formData.bill) {
+                fd.append('bill', formData.bill);
+            }
 
-            const res = await api.post('/transactions/transaction.php', params);
+            const res = await api.post('/transactions/transaction.php', fd, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
             if (res.data.status) {
                 toast.success(res.data.message || 'Transaction posted successfully');
                 fetchInitialData();
@@ -130,7 +140,8 @@ const Transactions = () => {
             to_account_id: '',
             amount: '',
             payment_mode_id: '',
-            narration: ''
+            narration: '',
+            bill: null
         });
         setIsModalOpen(true);
     };
@@ -252,6 +263,7 @@ const Transactions = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Movement</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell">Mode</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
                             </tr>
                         </thead>
@@ -305,6 +317,19 @@ const Transactions = () => {
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
                                                 {parseFloat(t.amount).toLocaleString()}
                                             </span>
+                                        </td>
+                                        <td className="px-5 py-3 text-center">
+                                            {t.bill_url ? (
+                                                <button
+                                                    onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
+                                                    className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
+                                                    title="View Bill"
+                                                >
+                                                    <FileText className="w-4 h-4" />
+                                                </button>
+                                            ) : (
+                                                <span className="text-slate-300">-</span>
+                                            )}
                                         </td>
                                         <td className="px-5 py-3">
                                             <div className="flex items-center text-slate-500 text-sm font-medium italic truncate max-w-[150px]">
@@ -416,9 +441,50 @@ const Transactions = () => {
                                 <textarea
                                     value={formData.narration}
                                     onChange={(e) => setFormData({ ...formData, narration: e.target.value })}
-                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all min-h-[80px] resize-none"
+                                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all min-h-[60px] resize-none"
                                     placeholder="Purpose of transfer..."
                                 />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Attach Bill (Optional)</label>
+                                <div className="relative group/file">
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setFormData({ ...formData, bill: e.target.files[0] })}
+                                        className="hidden"
+                                        id="bill-upload"
+                                    />
+                                    <label
+                                        htmlFor="bill-upload"
+                                        className="flex items-center justify-between px-3 py-2 bg-slate-50 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-100 transition-all"
+                                    >
+                                        {formData.bill ? (
+                                            <div className="flex items-center text-xs font-bold text-emerald-600">
+                                                <ImageIcon className="w-4 h-4 mr-2" />
+                                                <span className="truncate max-w-[200px]">{formData.bill.name}</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center text-xs font-bold text-slate-400">
+                                                <Camera className="w-4 h-4 mr-2" />
+                                                <span>Click to upload image</span>
+                                            </div>
+                                        )}
+                                        {formData.bill && (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setFormData({ ...formData, bill: null });
+                                                }}
+                                                className="p-1 hover:bg-rose-100 rounded text-rose-500"
+                                            >
+                                                <X className="w-3 h-3" />
+                                            </button>
+                                        )}
+                                    </label>
+                                </div>
                             </div>
 
                             <div className="flex gap-3 pt-3">
@@ -440,6 +506,27 @@ const Transactions = () => {
                             </div>
                         </form>
                     </div>
+                </div>
+            )}
+
+            {/* Lightbox Modal */}
+            {lightboxImage && (
+                <div
+                    className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200"
+                    onClick={() => setLightboxImage(null)}
+                >
+                    <button
+                        onClick={() => setLightboxImage(null)}
+                        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    >
+                        <X className="w-6 h-6" />
+                    </button>
+                    <img
+                        src={lightboxImage}
+                        alt="Bill"
+                        className="max-w-full max-h-full object-contain shadow-2xl rounded-lg"
+                        onClick={(e) => e.stopPropagation()}
+                    />
                 </div>
             )}
         </div>

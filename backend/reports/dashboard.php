@@ -27,7 +27,7 @@ try {
     // Recent Transactions
     $stmtTrans = $db->prepare("
         SELECT 
-            t.id, t.amount, t.narration, t.created_at,
+            t.id, t.amount, t.narration, t.bill_url, t.created_at,
             fa.name AS from_account, fa.type AS from_account_type,
             ta.name AS to_account, ta.type AS to_account_type
         FROM transactions t

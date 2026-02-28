@@ -2,7 +2,7 @@
 require_once "../config/db.php";
 
 /* CREATE TRANSACTION (DOUBLE ENTRY) */
-function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null) {
+function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null, $bill_file = null) {
 
     if ($from_account == $to_account) {
         return [
@@ -11,13 +11,29 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
         ];
     }
 
+    $bill_url = null;
+    if ($bill_file && $bill_file['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = '../uploads/bills/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
+        }
+
+        $extension = pathinfo($bill_file['name'], PATHINFO_EXTENSION);
+        $filename = uniqid('bill_') . '.' . $extension;
+        $targetPath = $uploadDir . $filename;
+
+        if (move_uploaded_file($bill_file['tmp_name'], $targetPath)) {
+            $bill_url = 'uploads/bills/' . $filename;
+        }
+    }
+
     try {
         $db->beginTransaction();
 
         $stmt = $db->prepare("
             INSERT INTO transactions 
-            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by)
-            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by)
+            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by, bill_url)
+            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by, :bill_url)
         ");
 
         $stmt->execute([
@@ -27,7 +43,8 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
             ":amount"     => $amount,
             ":pmode"      => $payment_mode_id,
             ":narration"  => $narration,
-            ":created_by" => $created_by
+            ":created_by" => $created_by,
+            ":bill_url"   => $bill_url
         ]);
 
         $db->commit();
@@ -41,7 +58,7 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
         $db->rollBack();
         return [
             "status"  => false,
-            "message" => "Failed to record transaction"
+            "message" => "Failed to record transaction: " . $e->getMessage()
         ];
     }
 }
@@ -54,6 +71,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
                 t.id,
                 t.amount,
                 t.narration,
+                t.bill_url,
                 t.created_at,
                 fa.name AS from_account,
                 fa.type AS from_account_type,
@@ -157,6 +175,7 @@ function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_dat
                 t.id,
                 t.amount,
                 t.narration,
+                t.bill_url,
                 t.created_at,
                 CASE 
                     WHEN t.to_account_id = :t_acc1 THEN 'credit'

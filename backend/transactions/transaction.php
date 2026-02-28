@@ -20,7 +20,8 @@ switch ($action) {
                 $_POST['amount'] ?? 0,
                 $_POST['payment_mode_id'] ?? '',
                 $_POST['narration'] ?? null,
-                $_SESSION['user_id']
+                $_SESSION['user_id'],
+                $_FILES['bill'] ?? null
             )
         );
         break;
