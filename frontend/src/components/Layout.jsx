@@ -156,7 +156,7 @@ const Layout = ({ children }) => {
                                     onChange={handleSiteChange}
                                     className="appearance-none bg-slate-100 border border-slate-200 rounded pl-3 pr-8 py-1.5 text-xs font-bold text-slate-600 uppercase outline-none focus:border-slate-900 transition-all cursor-pointer hover:bg-slate-200"
                                 >
-                                    <option value="">All Sites</option>
+                                    <option value="" disabled>Select a Site</option>
                                     {sites.map(site => (
                                         <option key={site.id} value={site.id}>
                                             {site.site_name}

@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const Transactions = () => {
-    const { siteChangeCounter } = useAuth();
+    const { siteChangeCounter, user } = useAuth();
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [allAccounts, setAllAccounts] = useState([]);
@@ -36,14 +36,38 @@ const Transactions = () => {
     const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
         setLoading(true);
         try {
+            // For non-admin users, if no account is selected, we must fetch accounts first to auto-select one
+            let currentAccId = accId;
+            let currentAccounts = accounts;
+
+            if (user?.role !== 'admin' && !currentAccId) {
+                const accRes = await api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' }));
+                if (accRes.data.status) {
+                    currentAccounts = accRes.data.data;
+                    setAccounts(currentAccounts);
+                    if (currentAccounts.length > 0) {
+                        currentAccId = currentAccounts[0].id;
+                        setSelectedAccount(currentAccId);
+                    } else {
+                        // No accounts available, nothing to fetch
+                        setTransactions([]);
+                        setLoading(false);
+                        return;
+                    }
+                }
+            }
+
             const transParams = new URLSearchParams({ action: 'fetch' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
-            if (accId) transParams.append('account_id', accId);
+            if (currentAccId) transParams.append('account_id', currentAccId);
 
             const [transRes, accRes, allAccRes, modesRes] = await Promise.all([
                 api.post('/transactions/transaction.php', transParams),
-                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
+                // Only fetch accounts again if we haven't already fetched them above
+                (user?.role !== 'admin' && !accId)
+                    ? Promise.resolve({ data: { status: true, data: currentAccounts } })
+                    : api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
                 api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch_list' })),
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
             ]);
@@ -167,7 +191,11 @@ const Transactions = () => {
                                     onChange={(e) => setSelectedAccount(e.target.value)}
                                     className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
                                 >
-                                    <option value="">All Accounts</option>
+                                    {user?.role === 'admin' ? (
+                                        <option value="">All Accounts</option>
+                                    ) : (
+                                        <option value="" disabled>Select Account</option>
+                                    )}
                                     {accounts.map(account => (
                                         <option key={account.id} value={account.id}>
                                             {account.name}
