@@ -72,7 +72,7 @@ function roleRequired($roles = []) {
     }
 
     if (!in_array($_SESSION['role'], $roles)) {
-        jsonResponse(false, "Permission denied", null, 403);
+        jsonResponse(false, "Permission denied. Required: " . implode(',', $roles) . ", Current: " . $_SESSION['role'], null, 403);
     }
 }
 

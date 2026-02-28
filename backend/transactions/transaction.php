@@ -4,13 +4,14 @@ require_once "functions.php";
 
 allowMethods(['POST']);
 authRequired();
-siteRequired();
+// siteRequired() moved to specific actions since fetch_global_admin works across sites
 
 $action = $_POST['action'] ?? '';
 
 switch ($action) {
 
     case "create":
+        siteRequired();
         echo json_encode(
             createTransaction(
                 $db,
@@ -27,6 +28,7 @@ switch ($action) {
         break;
 
     case "fetch":
+        siteRequired();
         echo json_encode(
             getTransactions(
                 $db, 
@@ -41,18 +43,17 @@ switch ($action) {
     case "fetch_global_admin":
         roleRequired(['admin']);
         echo json_encode(
-            getTransactions(
+            getAllAdminTransactions(
                 $db, 
-                null, // All sites
                 $_POST['from_date'] ?? null,
                 $_POST['to_date'] ?? null,
-                $_POST['account_id'] ?? null,
-                'admin' // Filter by admin role
+                $_POST['account_id'] ?? null
             )
         );
         break;
 
     case "ledger":
+        siteRequired();
         echo json_encode(
             getAccountLedger(
                 $db,

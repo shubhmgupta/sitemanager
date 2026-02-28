@@ -1,5 +1,5 @@
 <?php
-require_once "../config/db.php";
+require_once __DIR__ . "/../config/db.php";
 
 /* CREATE TRANSACTION (DOUBLE ENTRY) */
 function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null, $bill_file = null) {
@@ -137,7 +137,70 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
         ];
     }
 }
+/* FETCH ALL TRANSACTIONS ACROSS ANY SITE (ADMIN GLOBAL VIEW) */
+function getAllAdminTransactions($db, $from_date = null, $to_date = null, $account_id = null) {
+    try {
+        $sql = "
+            SELECT 
+                t.id,
+                t.amount,
+                t.narration,
+                t.bill_url,
+                t.created_at,
+                fa.name AS from_account,
+                fa.type AS from_account_type,
+                ta.name AS to_account,
+                ta.type AS to_account_type,
+                pm.name AS payment_mode,
+                t.from_account_id,
+                t.to_account_id,
+                s.site_name,
+                u.name AS created_by_name,
+                u.role AS created_by_role
+            FROM transactions t
+            INNER JOIN sites s ON t.site_id = s.id
+            INNER JOIN accounts fa ON t.from_account_id = fa.id
+            INNER JOIN accounts ta ON t.to_account_id = ta.id
+            INNER JOIN users u ON fa.user_id = u.id
+            LEFT JOIN payment_modes pm ON t.payment_mode_id = pm.id
+            WHERE u.role = 'admin'
+        ";
 
+        $params = [];
+
+        if ($from_date && $from_date !== '') {
+            $sql .= " AND DATE(t.created_at) >= :from_date";
+            $params[":from_date"] = $from_date;
+        }
+
+        if ($to_date && $to_date !== '') {
+            $sql .= " AND DATE(t.created_at) <= :to_date";
+            $params[":to_date"] = $to_date;
+        }
+
+        if ($account_id !== null && $account_id !== '' && $account_id !== 'all') {
+            $sql .= " AND (t.from_account_id = :acc_id1 OR t.to_account_id = :acc_id2)";
+            $params[":acc_id1"] = $account_id;
+            $params[":acc_id2"] = $account_id;
+        }
+
+        $sql .= " ORDER BY t.created_at DESC, t.id DESC";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+
+        return [
+            "status" => true,
+            "data"   => $stmt->fetchAll()
+        ];
+
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to fetch all admin transactions: " . $e->getMessage()
+        ];
+    }
+}
 /* FETCH ACCOUNT LEDGER */
 function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_date = null) {
     try {

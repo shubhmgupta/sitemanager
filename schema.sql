@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     from_account_id INT NOT NULL,
     to_account_id INT NOT NULL,
     amount DECIMAL(10,2) NOT NULL,
+    bill_url VARCHAR(256) NULL,
     payment_mode_id INT NOT NULL,
     narration VARCHAR(255),
     created_by INT NULL,
