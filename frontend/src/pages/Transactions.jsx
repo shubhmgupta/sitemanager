@@ -19,6 +19,7 @@ const Transactions = () => {
     // Filters
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
+    const [selectedAccount, setSelectedAccount] = useState('');
     const [filterFromAccount, setFilterFromAccount] = useState('');
     const [filterToAccount, setFilterToAccount] = useState('');
 
@@ -33,12 +34,13 @@ const Transactions = () => {
     const [lightboxImage, setLightboxImage] = useState(null);
 
     // Prevent flickering/double fetch
-    const lastFetchParams = useRef({ siteId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
+    const lastFetchParams = useRef({ siteId: null, accId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
 
     useEffect(() => {
         // Only run if params actually changed from what we last FETCHED
         const currentParams = JSON.stringify({
             siteId: siteChangeCounter,
+            accId: selectedAccount,
             fDate: fromDate,
             tDate: toDate,
             filterFrom: filterFromAccount,
@@ -49,12 +51,13 @@ const Transactions = () => {
         if (currentParams !== lastParams) {
             fetchInitialData();
         }
-    }, [siteChangeCounter, fromDate, toDate, filterFromAccount, filterToAccount]);
+    }, [siteChangeCounter, fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount]);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate, fAcc = filterFromAccount, tAcc = filterToAccount) => {
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount, fAcc = filterFromAccount, tAcc = filterToAccount) => {
         // Update ref immediately to "lock" this fetch
         lastFetchParams.current = {
             siteId: siteChangeCounter,
+            accId,
             fDate,
             tDate,
             filterFrom: fAcc,
@@ -76,6 +79,7 @@ const Transactions = () => {
             const transParams = new URLSearchParams({ action: 'fetch' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
+            if (accId) transParams.append('account_id', accId);
             if (fAcc) transParams.append('from_account_filter', fAcc);
             if (tAcc) transParams.append('to_account_filter', tAcc);
 
@@ -101,12 +105,14 @@ const Transactions = () => {
                 const accounts = allAccRes.data.data;
                 setAllAccounts(accounts);
                 
+                let visibleAccounts = [];
                 // Filter accounts for the logged-in user (if not admin)
                 if (user?.role === 'admin') {
-                    setUserAccounts(accounts);
+                    visibleAccounts = accounts;
                 } else {
-                    setUserAccounts(accounts.filter(acc => String(acc.user_id) === String(user?.id)));
+                    visibleAccounts = accounts.filter(acc => String(acc.user_id) === String(user?.id));
                 }
+                setUserAccounts(visibleAccounts);
             }
             if (modesRes.data && modesRes.data.status) setPaymentModes(modesRes.data.data);
 
@@ -119,15 +125,16 @@ const Transactions = () => {
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData(fromDate, toDate, filterFromAccount, filterToAccount);
+        fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount);
     };
 
     const handleResetFilters = () => {
         setFromDate('');
         setToDate('');
+        setSelectedAccount('');
         setFilterFromAccount('');
         setFilterToAccount('');
-        fetchInitialData('', '', '', '');
+        fetchInitialData('', '', '', '', '');
     };
     
     const handleDelete = async (id) => {
@@ -143,7 +150,7 @@ const Transactions = () => {
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success(res.data.message || "Transaction deleted");
-                fetchInitialData(fromDate, toDate, filterFromAccount, filterToAccount);
+                fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount);
             } else {
                 toast.error(res.data.message || "Failed to delete");
             }
@@ -212,28 +219,41 @@ const Transactions = () => {
         (t.to_account || '').toLowerCase().includes(search.toLowerCase())
     );
 
-    const totalAmount = filteredTransactions.reduce((sum, t) => {
+    const { totalIncome, totalExpense, netTotal } = filteredTransactions.reduce((acc, t) => {
         const amt = parseFloat(t.amount || 0);
+        let contribution = 0;
 
+        // 0. Ledger View (Specific Account Perspective)
+        if (selectedAccount) {
+            if (String(t.to_account_id) === String(selectedAccount)) {
+                contribution = amt;
+            } else if (String(t.from_account_id) === String(selectedAccount)) {
+                contribution = -amt;
+            }
+        }
         // 1. From Logic (Outflows)
-        if (filterFromAccount && !filterToAccount) {
-            return sum - amt;
+        else if (filterFromAccount && !filterToAccount) {
+            contribution = -amt;
         }
-
         // 2. To Logic (Inflows)
-        if (filterToAccount && !filterFromAccount) {
-            return sum + amt;
+        else if (filterToAccount && !filterFromAccount) {
+            contribution = amt;
         }
-
         // 3. Default / Mixed View
-        if (filterFromAccount && filterToAccount) return sum + amt; // Volume
-
-        // Overview Logic
-        if (t.to_account_type === 'income') return sum + amt;
-        if (t.from_account_type === 'expense') return sum - amt;
+        else if (filterFromAccount && filterToAccount) {
+             contribution = amt; // Volume
+        } else {
+            // Overview Logic
+            if (t.to_account_type === 'income') contribution = amt;
+            else if (t.from_account_type === 'expense') contribution = -amt;
+        }
         
-        return sum;
-    }, 0);
+        if (contribution > 0) acc.totalIncome += contribution;
+        if (contribution < 0) acc.totalExpense += Math.abs(contribution);
+        acc.netTotal += contribution;
+        
+        return acc;
+    }, { totalIncome: 0, totalExpense: 0, netTotal: 0 });
 
     return (
         <div className="space-y-6">
@@ -267,13 +287,28 @@ const Transactions = () => {
 
                         <div className="flex items-center space-x-2">
                             <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
+                                <select
+                                    value={selectedAccount}
+                                    onChange={(e) => setSelectedAccount(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                                >
+                                    <option value="">Select Account</option>
+                                    {userAccounts.map(account => (
+                                        <option key={account.id} value={account.id}>
+                                            {account.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="flex items-center space-x-1.5">
                                 <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <select
                                     value={filterFromAccount}
                                     onChange={(e) => setFilterFromAccount(e.target.value)}
                                     className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
                                 >
-                                    <option value="">All</option>
+                                    <option value="">Select Account</option>
                                     {userAccounts.map(account => (
                                         <option key={account.id} value={account.id}>
                                             {account.name}
@@ -288,7 +323,7 @@ const Transactions = () => {
                                     onChange={(e) => setFilterToAccount(e.target.value)}
                                     className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
                                 >
-                                    <option value="">All</option>
+                                    <option value="">Select Account</option>
                                     {allAccounts.map(account => (
                                         <option key={account.id} value={account.id}>
                                             {account.name}
@@ -329,11 +364,6 @@ const Transactions = () => {
                                 <RotateCcw className="w-4 h-4" />
                             </button>
                         </div>
-                    </div>
-
-                    <div className="flex items-center space-x-2 text-xs text-slate-400 font-bold uppercase tracking-tighter">
-                        <HistoryIcon className="w-4 h-4" />
-                        <span>{filteredTransactions.length} Transactions</span>
                     </div>
                 </div>
 
@@ -390,15 +420,20 @@ const Transactions = () => {
                                         <td className="px-5 py-3 text-right">
                                             <span className={cn(
                                                 "font-black text-sm inline-flex items-center",
-                                                (filterFromAccount && !filterToAccount) ? "text-rose-600" : 
-                                                (filterToAccount && !filterFromAccount) ? "text-emerald-600" : 
-                                                t.to_account_type === 'income' ? "text-emerald-600" :
-                                                t.from_account_type === 'expense' ? "text-rose-600" :
-                                                "text-indigo-600"
+                                                selectedAccount
+                                                    ? (String(t.to_account_id) === String(selectedAccount) ? "text-emerald-600" : "text-rose-600")
+                                                    : ((filterFromAccount && !filterToAccount) ? "text-rose-600" : 
+                                                       (filterToAccount && !filterFromAccount) ? "text-emerald-600" : 
+                                                       t.to_account_type === 'income' ? "text-emerald-600" :
+                                                       t.from_account_type === 'expense' ? "text-rose-600" :
+                                                       "text-indigo-600")
                                             )}>
-                                                {((filterFromAccount && !filterToAccount) || (filterToAccount && !filterFromAccount)) && (
+                                                {(selectedAccount || (filterFromAccount && !filterToAccount) || (filterToAccount && !filterFromAccount)) && (
                                                     <span className="mr-1">
-                                                        {(filterToAccount && !filterFromAccount ? '+' : '-')}
+                                                        {selectedAccount 
+                                                            ? (String(t.to_account_id) === String(selectedAccount) ? '+' : '-')
+                                                            : (filterToAccount && !filterFromAccount ? '+' : '-')
+                                                        }
                                                     </span>
                                                 )}
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
@@ -441,16 +476,38 @@ const Transactions = () => {
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
                                 <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
-                                    Net Movement:
+                                    <div className="flex items-center justify-end space-x-4">
+                                        {(totalIncome > 0 || totalExpense > 0) && (
+                                            <div className="flex items-center space-x-3 text-[10px] opacity-80 mr-4 border-r border-slate-700 pr-4">
+                                                {totalIncome > 0 && (
+                                                    <span className="text-emerald-400 flex items-center">
+                                                        <span className="mr-1">IN:</span>
+                                                        <span>+</span>
+                                                        <IndianRupee className="w-2.5 h-2.5" />
+                                                        {totalIncome.toLocaleString()}
+                                                    </span>
+                                                )}
+                                                {totalExpense > 0 && (
+                                                    <span className="text-rose-400 flex items-center">
+                                                        <span className="mr-1">OUT:</span>
+                                                        <span>-</span>
+                                                        <IndianRupee className="w-2.5 h-2.5" />
+                                                        {totalExpense.toLocaleString()}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                        <span>Net Movement:</span>
+                                    </div>
                                 </td>
                                 <td className="px-5 py-3 text-right">
                                     <span className={cn(
                                         "font-black text-sm inline-flex items-center",
-                                        totalAmount < 0 ? "text-rose-400" : "text-white"
+                                        netTotal < 0 ? "text-rose-400" : "text-white"
                                     )}>
-                                        {totalAmount > 0 && '+'}
+                                        {netTotal > 0 ? '+' : (netTotal < 0 ? '-' : '')}
                                         <IndianRupee className="w-3 h-3 mr-0.5" />
-                                        {totalAmount.toLocaleString()}
+                                        {Math.abs(netTotal).toLocaleString()}
                                     </span>
                                 </td>
                                 <td colSpan={user?.role === 'admin' ? 3 : 2} className="px-5 py-3"></td>
