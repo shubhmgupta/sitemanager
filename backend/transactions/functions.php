@@ -303,3 +303,32 @@ function getPaymentModes($db) {
         ];
     }
 }
+
+/* DELETE TRANSACTION */
+function deleteTransaction($db, $id) {
+    try {
+        // Optionally, check if the transaction exists and fetch bill URL to delete it
+        // For now, let's keep it simple and just delete from DB.
+        
+        $stmt = $db->prepare("DELETE FROM transactions WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        
+        if ($stmt->rowCount() > 0) {
+            return [
+                "status"  => true,
+                "message" => "Transaction deleted successfully"
+            ];
+        } else {
+             return [
+                "status"  => false,
+                "message" => "Transaction not found"
+            ];
+        }
+
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Failed to delete transaction"
+        ];
+    }
+}

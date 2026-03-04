@@ -71,6 +71,13 @@ switch ($action) {
         );
         break;
 
+    case "delete":
+        roleRequired(['admin']);
+        echo json_encode(
+            deleteTransaction($db, $_POST['id'] ?? '')
+        );
+        break;
+
     default:
         jsonResponse(false, "Invalid action");
 }

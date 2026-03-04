@@ -29,19 +29,37 @@ function createAccount($db, $site_id, $name, $type, $user_id = null) {
 }
 
 /* UPDATE ACCOUNT */
-function updateAccount($db, $id, $name, $type) {
+function updateAccount($db, $id, $name, $type, $check_user_id = null) {
     try {
-        $stmt = $db->prepare("
-            UPDATE accounts 
-            SET name = :name, type = :type
-            WHERE id = :id
-        ");
-
-        $stmt->execute([
+        $sql = "UPDATE accounts SET name = :name, type = :type WHERE id = :id";
+        $params = [
             ":id"   => $id,
             ":name" => $name,
             ":type" => $type
-        ]);
+        ];
+
+        if ($check_user_id !== null) {
+            $sql .= " AND user_id = :user_id";
+            $params[':user_id'] = $check_user_id;
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+
+        if ($stmt->rowCount() === 0 && $check_user_id !== null) {
+             // Check if it failed because of ownership or just no changes
+             // For simplicity, we might just return success or check further. 
+             // But if ownership fails, we ideally want to know.
+             // Let's verify if the account exists for this user.
+             $check = $db->prepare("SELECT id FROM accounts WHERE id = :id AND user_id = :user_id");
+             $check->execute([':id' => $id, ':user_id' => $check_user_id]);
+             if (!$check->fetch()) {
+                 return [
+                     "status"  => false,
+                     "message" => "Unauthorized or account not found"
+                 ];
+             }
+        }
 
         return [
             "status"  => true,

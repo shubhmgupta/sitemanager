@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { History as HistoryIcon, ArrowRightLeft, Search, Loader2, Calendar, IndianRupee, Filter, RotateCcw, MapPin, ShieldCheck, FileText, X, ImageIcon } from 'lucide-react';
+import { History as HistoryIcon, ArrowRightLeft, Search, Loader2, Calendar, IndianRupee, Filter, RotateCcw, MapPin, ShieldCheck, FileText, X, ImageIcon, Trash2 } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -54,6 +54,28 @@ const AllTransactions = () => {
         setFromDate('');
         setToDate('');
         fetchInitialData('', '');
+    };
+
+    const handleDelete = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this global transaction record?")) {
+            return;
+        }
+        try {
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+            
+            const res = await api.post('/transactions/transaction.php', formData);
+            if (res.data.status) {
+                toast.success("Transaction deleted from global registry");
+                fetchInitialData(fromDate, toDate);
+            } else {
+                toast.error(res.data.message || "Failed to delete");
+            }
+        } catch (err) {
+            console.error(err);
+            toast.error("An error occurred while deleting");
+        }
     };
 
     const filteredTransactions = transactions.filter(t =>
@@ -141,19 +163,20 @@ const AllTransactions = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan="7" className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading Global Repository...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan="7" className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No global admin entries found.
                                     </td>
                                 </tr>
@@ -213,6 +236,15 @@ const AllTransactions = () => {
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
+                                        <td className="px-5 py-3 text-center">
+                                            <button
+                                                onClick={() => handleDelete(t.id)}
+                                                className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                                                title="Delete Permanently"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}
@@ -226,7 +258,7 @@ const AllTransactions = () => {
                                         {totalVolume.toLocaleString()}
                                     </span>
                                 </td>
-                                <td colSpan="2" className="px-5 py-3 text-center text-xs font-bold uppercase opacity-50">Global Audit</td>
+                                <td colSpan="3" className="px-5 py-3 text-center text-xs font-bold uppercase opacity-50">Global Audit</td>
                             </tr>
                         </tfoot>
                     </table>

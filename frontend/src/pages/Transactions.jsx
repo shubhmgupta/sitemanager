@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2 } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2 } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -10,6 +10,7 @@ const Transactions = () => {
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [allAccounts, setAllAccounts] = useState([]);
+    const [userAccounts, setUserAccounts] = useState([]); // Specifically for "From" dropdown for users
     const [paymentModes, setPaymentModes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -86,29 +87,52 @@ const Transactions = () => {
             if (tDate) transParams.append('to_date', tDate);
             if (currentAccId) transParams.append('account_id', currentAccId);
 
-            const [transRes, accRes, allAccRes, modesRes] = await Promise.all([
+            const promises = [
                 api.post('/transactions/transaction.php', transParams),
-                // Only fetch accounts again if we haven't already fetched them above
-                (user?.role !== 'admin' && !accId)
-                    ? Promise.resolve({ data: { status: true, data: currentAccounts } })
-                    : api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
+                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
                 api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch_list' })),
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
-            ]);
-
-            if (transRes.data.status) setTransactions(transRes.data.data);
-            if (accRes.data.status) {
-                setAccounts(accRes.data.data);
-                // Initialize with first account if none selected
-                if (accRes.data.data.length > 0 && !selectedAccount) {
-                    const firstAccId = accRes.data.data[0].id;
-                    setSelectedAccount(firstAccId);
-                    // Also update the ref so the useEffect triggered by setSelectedAccount knows we already did it
-                    lastFetchParams.current.accId = firstAccId;
-                }
+            ];
+            
+            if (user?.role !== 'admin') {
+                 // For regular users, we want a special fetch for THEIR accounts only for the dropdown
+                 // Note: user object from login.php uses 'user_id' property, not 'id'
+                 promises.push(
+                     api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch', user_id: user.user_id }))
+                 );
             }
-            if (allAccRes.data.status) setAllAccounts(allAccRes.data.data);
-            if (modesRes.data.status) setPaymentModes(modesRes.data.data);
+
+            const results = await Promise.all(promises);
+            const transRes = results[0];
+            const accRes = results[1];
+            const allAccRes = results[2];
+            const modesRes = results[3];
+            const userAccRes = user?.role !== 'admin' ? results[4] : null;
+
+            if (transRes.data && transRes.data.status) setTransactions(transRes.data.data);
+            
+            // "accounts" state is used for the FILTER dropdown at the top. 
+            // Everyone should see ALL site accounts there now based on requirement "display all the accounts of that site to user"
+            if (allAccRes.data && allAccRes.data.status) {
+                 setAccounts(allAccRes.data.data); 
+                 // If no account selected, select first one
+                 if (allAccRes.data.data.length > 0 && !selectedAccount) {
+                     const firstAccId = allAccRes.data.data[0].id;
+                     setSelectedAccount(firstAccId);
+                     lastFetchParams.current.accId = firstAccId;
+                 }
+            }
+            
+            if (allAccRes.data && allAccRes.data.status) setAllAccounts(allAccRes.data.data);
+            if (modesRes.data && modesRes.data.status) setPaymentModes(modesRes.data.data);
+            
+            if (userAccRes && userAccRes.data.status) {
+                setUserAccounts(userAccRes.data.data);
+            } else if (user?.role === 'admin') {
+                // Admins can send FROM any account
+                setUserAccounts(allAccRes.data.data);
+            }
+
         } catch (err) {
             console.error(err);
             toast.error("Failed to load initial data");
@@ -127,7 +151,30 @@ const Transactions = () => {
         setSelectedAccount('');
         fetchInitialData('', '', '');
     };
+    
+    const handleDelete = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this transaction? This action cannot be undone.")) {
+            return;
+        }
 
+        try {
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+            
+            const res = await api.post('/transactions/transaction.php', formData);
+            if (res.data.status) {
+                toast.success(res.data.message || "Transaction deleted");
+                fetchInitialData(fromDate, toDate, selectedAccount);
+            } else {
+                toast.error(res.data.message || "Failed to delete");
+            }
+        } catch (err) {
+            console.error(err);
+            toast.error("An error occurred while deleting");
+        }
+    };
+            
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (formData.from_account_id === formData.to_account_id) {
@@ -167,7 +214,7 @@ const Transactions = () => {
 
     const openModal = () => {
         setFormData({
-            from_account_id: accounts.length === 1 ? accounts[0].id : '',
+            from_account_id: userAccounts.length === 1 ? userAccounts[0].id : '',
             to_account_id: '',
             amount: '',
             payment_mode_id: '',
@@ -289,19 +336,22 @@ const Transactions = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                                {user?.role === 'admin' && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Syncing Transactions...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No transaction Transactions found.
                                     </td>
                                 </tr>
@@ -360,6 +410,17 @@ const Transactions = () => {
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
+                                        {user?.role === 'admin' && (
+                                            <td className="px-5 py-3 text-center">
+                                                <button
+                                                    onClick={() => handleDelete(t.id)}
+                                                    className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                                                    title="Delete Transaction"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
@@ -379,7 +440,7 @@ const Transactions = () => {
                                         {totalAmount.toLocaleString()}
                                     </span>
                                 </td>
-                                <td colSpan="2" className="px-5 py-3"></td>
+                                <td colSpan={user?.role === 'admin' ? 3 : 2} className="px-5 py-3"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -408,7 +469,7 @@ const Transactions = () => {
                                         className="w-full px-3 py-2 bg-rose-50/30 border border-rose-100 rounded text-xs outline-none focus:border-rose-400 transition-all font-bold"
                                     >
                                         <option value="">Source</option>
-                                        {accounts.map(acc => (
+                                        {userAccounts.map(acc => (
                                             <option key={acc.id} value={acc.id}>{acc.name}</option>
                                         ))}
                                     </select>

@@ -70,8 +70,8 @@ const Layout = ({ children }) => {
         { name: 'Users', icon: Users, path: '/users', role: 'admin' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
         { name: 'All Transactions', icon: HistoryIcon, path: '/all-transactions', role: 'admin' },
-        { name: 'Accounts', icon: Wallet, path: '/accounts', role: 'admin' },
-        { name: 'Payment Modes', icon: CreditCard, path: '/payment-modes', role: 'admin' },
+        { name: 'Accounts', icon: Wallet, path: '/accounts'},
+        { name: 'Modes', icon: CreditCard, path: '/payment-modes', role: 'admin' },
     ];
 
     const filteredNavItems = navItems.filter(item => !item.role || item.role === user?.role);

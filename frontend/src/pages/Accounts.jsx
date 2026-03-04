@@ -179,7 +179,7 @@ const Accounts = () => {
                     <h1 className="text-2xl font-bold text-slate-900 leading-tight">Accounts</h1>
                     <p className="text-sm text-slate-500">Manage site finances and ledgers</p>
                 </div>
-                {user?.role === 'admin' && (
+                {user && (
                     <button
                         onClick={() => openModal()}
                         className="flex items-center space-x-2 bg-slate-900 hover:bg-black text-white px-4 py-2 rounded text-sm transition-colors"

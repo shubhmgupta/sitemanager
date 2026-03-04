@@ -12,21 +12,24 @@ switch ($action) {
 
     case "create":
         siteRequired();
-        roleRequired(['admin']);
+        // roleRequired(['admin']); // Allow users to create
+        $user_id = ($_SESSION['role'] === 'user') ? $_SESSION['user_id'] : ($_POST['user_id'] ?? null);
+        
         echo json_encode(
             createAccount(
                 $db,
                 $_SESSION['site_id'],
                 $_POST['name'] ?? '',
                 $_POST['type'] ?? '',
-                $_POST['user_id'] ?? null
+                $user_id
             )
         );
         break;
 
     case "update":
         siteRequired();
-        roleRequired(['admin']);
+        roleRequired(['admin']); 
+
         echo json_encode(
             updateAccount(
                 $db,
@@ -57,7 +60,9 @@ switch ($action) {
 
     case "fetch":
         siteRequired();
-        $fetch_user_id = ($_SESSION['role'] === 'user') ? $_SESSION['user_id'] : null;
+        // Display all accounts by default (unless user_id param is specifically passed to filter)
+        $fetch_user_id = $_POST['user_id'] ?? null;
+        
         echo json_encode(
             getAccounts(
                 $db,
