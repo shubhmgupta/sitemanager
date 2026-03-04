@@ -272,9 +272,8 @@ const Transactions = () => {
             </div>
 
             <div className="bg-white rounded border border-slate-200 shadow-sm overflow-hidden text-slate-900">
-                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
-                        <div className="relative max-w-xs w-full">
+                <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col gap-4">
+                    <div className="relative w-full md:w-64">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <input
                                 type="text"
@@ -285,8 +284,8 @@ const Transactions = () => {
                             />
                         </div>
 
-                        <div className="flex items-center space-x-2">
-                            <div className="flex items-center space-x-1.5">
+                        <div className="flex flex-wrap items-end gap-2 w-full">
+                            <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
                                 <select
                                     value={selectedAccount}
@@ -301,7 +300,7 @@ const Transactions = () => {
                                     ))}
                                 </select>
                             </div>
-                            <div className="flex items-center space-x-1.5">
+                            <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <select
                                     value={filterFromAccount}
@@ -316,7 +315,7 @@ const Transactions = () => {
                                     ))}
                                 </select>
                             </div>
-                            <div className="flex items-center space-x-1.5">
+                            <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">To</span>
                                 <select
                                     value={filterToAccount}
@@ -331,7 +330,7 @@ const Transactions = () => {
                                     ))}
                                 </select>
                             </div>
-                            <div className="flex items-center space-x-1.5">
+                            <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <input
                                     type="date"
@@ -340,7 +339,7 @@ const Transactions = () => {
                                     className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
                                 />
                             </div>
-                            <div className="flex items-center space-x-1.5">
+                            <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">To</span>
                                 <input
                                     type="date"
@@ -364,7 +363,6 @@ const Transactions = () => {
                                 <RotateCcw className="w-4 h-4" />
                             </button>
                         </div>
-                    </div>
                 </div>
 
                 <div className="overflow-x-auto">
