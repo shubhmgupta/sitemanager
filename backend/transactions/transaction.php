@@ -35,7 +35,10 @@ switch ($action) {
                 $_SESSION['site_id'],
                 $_POST['from_date'] ?? null,
                 $_POST['to_date'] ?? null,
-                $_POST['account_id'] ?? null
+                $_POST['account_id'] ?? null,
+                null, // creator_role
+                $_POST['from_account_filter'] ?? null,
+                $_POST['to_account_filter'] ?? null
             )
         );
         break;

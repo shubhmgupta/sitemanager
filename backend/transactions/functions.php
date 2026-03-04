@@ -64,7 +64,7 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
 }
 
 /* FETCH TRANSACTIONS (SITE-WISE) */
-function getTransactions($db, $site_id, $from_date = null, $to_date = null, $account_id = null, $creator_role = null) {
+function getTransactions($db, $site_id, $from_date = null, $to_date = null, $account_id = null, $creator_role = null, $filter_from_account = null, $filter_to_account = null) {
     try {
         $sql = "
             SELECT 
@@ -113,6 +113,16 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
             $sql .= " AND (t.from_account_id = :acc_id1 OR t.to_account_id = :acc_id2)";
             $params[":acc_id1"] = $account_id;
             $params[":acc_id2"] = $account_id;
+        }
+
+        if ($filter_from_account !== null && $filter_from_account !== '') {
+            $sql .= " AND t.from_account_id = :filter_from";
+            $params[":filter_from"] = $filter_from_account;
+        }
+
+        if ($filter_to_account !== null && $filter_to_account !== '') {
+            $sql .= " AND t.to_account_id = :filter_to";
+            $params[":filter_to"] = $filter_to_account;
         }
 
         if ($creator_role) {

@@ -69,7 +69,6 @@ const Layout = ({ children }) => {
         { name: 'Sites', icon: MapPin, path: '/sites', role: 'admin' },
         { name: 'Users', icon: Users, path: '/users', role: 'admin' },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
-        { name: 'All Transactions', icon: HistoryIcon, path: '/all-transactions', role: 'admin' },
         { name: 'Accounts', icon: Wallet, path: '/accounts'},
         { name: 'Modes', icon: CreditCard, path: '/payment-modes', role: 'admin' },
     ];

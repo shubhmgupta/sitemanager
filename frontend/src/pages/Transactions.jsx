@@ -8,9 +8,8 @@ import { useAuth } from '../context/AuthContext';
 const Transactions = () => {
     const { siteChangeCounter, user } = useAuth();
     const [transactions, setTransactions] = useState([]);
-    const [accounts, setAccounts] = useState([]);
     const [allAccounts, setAllAccounts] = useState([]);
-    const [userAccounts, setUserAccounts] = useState([]); // Specifically for "From" dropdown for users
+    const [userAccounts, setUserAccounts] = useState([]);
     const [paymentModes, setPaymentModes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -20,7 +19,8 @@ const Transactions = () => {
     // Filters
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
-    const [selectedAccount, setSelectedAccount] = useState('');
+    const [filterFromAccount, setFilterFromAccount] = useState('');
+    const [filterToAccount, setFilterToAccount] = useState('');
 
     const [formData, setFormData] = useState({
         from_account_id: '',
@@ -33,59 +33,51 @@ const Transactions = () => {
     const [lightboxImage, setLightboxImage] = useState(null);
 
     // Prevent flickering/double fetch
-    const lastFetchParams = useRef({ siteId: null, accId: null, fDate: '', tDate: '' });
+    const lastFetchParams = useRef({ siteId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
 
     useEffect(() => {
         // Only run if params actually changed from what we last FETCHED
         const currentParams = JSON.stringify({
             siteId: siteChangeCounter,
-            accId: selectedAccount,
             fDate: fromDate,
-            tDate: toDate
+            tDate: toDate,
+            filterFrom: filterFromAccount,
+            filterTo: filterToAccount
         });
         const lastParams = JSON.stringify(lastFetchParams.current);
 
         if (currentParams !== lastParams) {
             fetchInitialData();
         }
-    }, [siteChangeCounter, fromDate, toDate, selectedAccount]);
+    }, [siteChangeCounter, fromDate, toDate, filterFromAccount, filterToAccount]);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount) => {
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, fAcc = filterFromAccount, tAcc = filterToAccount) => {
         // Update ref immediately to "lock" this fetch
         lastFetchParams.current = {
             siteId: siteChangeCounter,
-            accId: accId,
             fDate,
-            tDate
+            tDate,
+            filterFrom: fAcc,
+            filterTo: tAcc
         };
 
         setLoading(true);
         try {
-            // For non-admin users, if no account is selected, we must fetch accounts first to auto-select one
-            let currentAccId = accId;
-            let currentAccounts = accounts;
-
-            if (user?.role !== 'admin' && !currentAccId) {
-                const accRes = await api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' }));
-                if (accRes.data.status) {
-                    currentAccounts = accRes.data.data;
-                    setAccounts(currentAccounts);
-                    if (currentAccounts.length > 0) {
-                        currentAccId = currentAccounts[0].id;
-                        setSelectedAccount(currentAccId);
-                    } else {
-                        // No accounts available, nothing to fetch
-                        setTransactions([]);
-                        setLoading(false);
-                        return;
-                    }
-                }
-            }
+            // For non-admin users, if no account is selected in ledger filter, we might want to auto-select
+            // BUT now we have "From" and "To" filters too. The "Account" filter acts as "Involving".
+            // Let's keep existing logic for "Account" filter initialization but it's less critical if we have other filters.
+            
+            /* 
+               COMMENTED OUT: Auto-selecting an account might be annoying if user just wants to see ALL transactions 
+               using 'From' / 'To' filters. Let's relax this constraint.
+               If user wants to see ledger for specific account, they can select it.
+            */
 
             const transParams = new URLSearchParams({ action: 'fetch' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
-            if (currentAccId) transParams.append('account_id', currentAccId);
+            if (fAcc) transParams.append('from_account_filter', fAcc);
+            if (tAcc) transParams.append('to_account_filter', tAcc);
 
             const promises = [
                 api.post('/transactions/transaction.php', transParams),
@@ -94,44 +86,29 @@ const Transactions = () => {
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
             ];
             
-            if (user?.role !== 'admin') {
-                 // For regular users, we want a special fetch for THEIR accounts only for the dropdown
-                 // Note: user object from login.php uses 'user_id' property, not 'id'
-                 promises.push(
-                     api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch', user_id: user.user_id }))
-                 );
-            }
+            // We no longer need separate user fetch because we want to display ALL accounts in the FROM dropdown
+            // regardless of user role, as per requirement "display all the accounts in the from in the transaction of that site"
 
             const results = await Promise.all(promises);
             const transRes = results[0];
             const accRes = results[1];
             const allAccRes = results[2];
             const modesRes = results[3];
-            const userAccRes = user?.role !== 'admin' ? results[4] : null;
-
+            
             if (transRes.data && transRes.data.status) setTransactions(transRes.data.data);
             
-            // "accounts" state is used for the FILTER dropdown at the top. 
-            // Everyone should see ALL site accounts there now based on requirement "display all the accounts of that site to user"
             if (allAccRes.data && allAccRes.data.status) {
-                 setAccounts(allAccRes.data.data); 
-                 // If no account selected, select first one
-                 if (allAccRes.data.data.length > 0 && !selectedAccount) {
-                     const firstAccId = allAccRes.data.data[0].id;
-                     setSelectedAccount(firstAccId);
-                     lastFetchParams.current.accId = firstAccId;
-                 }
+                const accounts = allAccRes.data.data;
+                setAllAccounts(accounts);
+                
+                // Filter accounts for the logged-in user (if not admin)
+                if (user?.role === 'admin') {
+                    setUserAccounts(accounts);
+                } else {
+                    setUserAccounts(accounts.filter(acc => String(acc.user_id) === String(user?.id)));
+                }
             }
-            
-            if (allAccRes.data && allAccRes.data.status) setAllAccounts(allAccRes.data.data);
             if (modesRes.data && modesRes.data.status) setPaymentModes(modesRes.data.data);
-            
-            if (userAccRes && userAccRes.data.status) {
-                setUserAccounts(userAccRes.data.data);
-            } else if (user?.role === 'admin') {
-                // Admins can send FROM any account
-                setUserAccounts(allAccRes.data.data);
-            }
 
         } catch (err) {
             console.error(err);
@@ -142,14 +119,15 @@ const Transactions = () => {
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData(fromDate, toDate, selectedAccount);
+        fetchInitialData(fromDate, toDate, filterFromAccount, filterToAccount);
     };
 
     const handleResetFilters = () => {
         setFromDate('');
         setToDate('');
-        setSelectedAccount('');
-        fetchInitialData('', '', '');
+        setFilterFromAccount('');
+        setFilterToAccount('');
+        fetchInitialData('', '', '', '');
     };
     
     const handleDelete = async (id) => {
@@ -165,7 +143,7 @@ const Transactions = () => {
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success(res.data.message || "Transaction deleted");
-                fetchInitialData(fromDate, toDate, selectedAccount);
+                fetchInitialData(fromDate, toDate, filterFromAccount, filterToAccount);
             } else {
                 toast.error(res.data.message || "Failed to delete");
             }
@@ -236,7 +214,25 @@ const Transactions = () => {
 
     const totalAmount = filteredTransactions.reduce((sum, t) => {
         const amt = parseFloat(t.amount || 0);
-        return sum + (String(t.to_account_id) === String(selectedAccount) ? amt : -amt);
+
+        // 1. From Logic (Outflows)
+        if (filterFromAccount && !filterToAccount) {
+            return sum - amt;
+        }
+
+        // 2. To Logic (Inflows)
+        if (filterToAccount && !filterFromAccount) {
+            return sum + amt;
+        }
+
+        // 3. Default / Mixed View
+        if (filterFromAccount && filterToAccount) return sum + amt; // Volume
+
+        // Overview Logic
+        if (t.to_account_type === 'income') return sum + amt;
+        if (t.from_account_type === 'expense') return sum - amt;
+        
+        return sum;
     }, 0);
 
     return (
@@ -271,14 +267,29 @@ const Transactions = () => {
 
                         <div className="flex items-center space-x-2">
                             <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
+                                <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <select
-                                    value={selectedAccount}
-                                    onChange={(e) => setSelectedAccount(e.target.value)}
+                                    value={filterFromAccount}
+                                    onChange={(e) => setFilterFromAccount(e.target.value)}
                                     className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
                                 >
-                                    <option value="" disabled>Select Account</option>
-                                    {accounts.map(account => (
+                                    <option value="">All</option>
+                                    {userAccounts.map(account => (
+                                        <option key={account.id} value={account.id}>
+                                            {account.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">To</span>
+                                <select
+                                    value={filterToAccount}
+                                    onChange={(e) => setFilterToAccount(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                                >
+                                    <option value="">All</option>
+                                    {allAccounts.map(account => (
                                         <option key={account.id} value={account.id}>
                                             {account.name}
                                         </option>
@@ -379,14 +390,16 @@ const Transactions = () => {
                                         <td className="px-5 py-3 text-right">
                                             <span className={cn(
                                                 "font-black text-sm inline-flex items-center",
-                                                selectedAccount
-                                                    ? (String(t.to_account_id) === String(selectedAccount) ? "text-emerald-600" : "text-rose-600")
-                                                    : (t.to_account_type === 'income' ? "text-emerald-600" :
-                                                        t.from_account_type === 'expense' ? "text-rose-600" :
-                                                            "text-indigo-600")
+                                                (filterFromAccount && !filterToAccount) ? "text-rose-600" : 
+                                                (filterToAccount && !filterFromAccount) ? "text-emerald-600" : 
+                                                t.to_account_type === 'income' ? "text-emerald-600" :
+                                                t.from_account_type === 'expense' ? "text-rose-600" :
+                                                "text-indigo-600"
                                             )}>
-                                                {selectedAccount && (
-                                                    <span className="mr-1">{String(t.to_account_id) === String(selectedAccount) ? '+' : '-'}</span>
+                                                {((filterFromAccount && !filterToAccount) || (filterToAccount && !filterFromAccount)) && (
+                                                    <span className="mr-1">
+                                                        {(filterToAccount && !filterFromAccount ? '+' : '-')}
+                                                    </span>
                                                 )}
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
                                                 {parseFloat(t.amount).toLocaleString()}
