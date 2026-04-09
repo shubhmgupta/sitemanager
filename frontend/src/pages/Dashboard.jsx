@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Users, Truck, Wallet, ArrowRightLeft, Loader2, IndianRupee, History as HistoryIcon, User } from 'lucide-react';
+import { LayoutDashboard, Users, Wallet, ArrowRightLeft, Loader2, IndianRupee, History as HistoryIcon, User } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
@@ -18,7 +18,9 @@ const Dashboard = () => {
         try {
             const res = await api.post('/reports/dashboard.php');
             if (res.data.status) {
-                setData(res.data.data);
+                // Filter out Total Vehicles from UI
+                const filteredStats = res.data.data.stats.filter(stat => stat.label !== 'Total Vehicles');
+                setData({ ...res.data.data, stats: filteredStats });
             }
         } catch (err) {
             console.error(err);
@@ -27,7 +29,7 @@ const Dashboard = () => {
         }
     };
 
-    const icons = [Users, Truck, Wallet, HistoryIcon];
+    const icons = [Users, Wallet, HistoryIcon];
 
     if (loading) {
         return (
@@ -119,7 +121,6 @@ const Dashboard = () => {
                     </h3>
                     <div className="grid grid-cols-1 gap-3">
                         {[
-                            { label: 'Vehicles', desc: 'Add Transactions', icon: Truck, color: 'text-emerald-600', bg: 'bg-emerald-50', path: '/vehicles' },
                             { label: 'Transfers', desc: 'Move funds', icon: ArrowRightLeft, color: 'text-blue-600', bg: 'bg-blue-50', path: '/transactions' },
                             { label: 'Accounts', desc: 'Balances', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50', path: '/accounts' },
                             { label: 'Users', desc: 'Manage users', icon: Users, color: 'text-rose-600', bg: 'bg-rose-50', path: '/users' },
