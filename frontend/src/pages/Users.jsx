@@ -158,22 +158,20 @@ const Users = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Access</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Balance</th>
-                                {user?.role === 'super_admin' && (
-                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
-                                )}
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="4" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading...</span>
                                     </td>
                                 </tr>
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No user accounts found.
                                     </td>
                                 </tr>
@@ -218,18 +216,20 @@ const Users = () => {
                                                 {parseFloat(u.balance).toLocaleString()}
                                             </div>
                                         </td>
-                                        {user?.role === 'super_admin' && (
-                                            <td className="px-5 py-3 text-right">
-                                                <div className="flex items-center justify-end space-x-2">
-                                                    <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                        <Edit2 className="w-4 h-4" />
-                                                    </button>
-                                                    <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        )}
+                                        <td className="px-5 py-3 text-right">
+                                            <div className="flex items-center justify-end space-x-2">
+                                                {(user?.role === 'super_admin' || (user?.role === 'admin' && u.role !== 'super_admin')) && (
+                                                    <>
+                                                        <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                            <Edit2 className="w-4 h-4" />
+                                                        </button>
+                                                        <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))
                             )}
@@ -314,8 +314,12 @@ const Users = () => {
                                         onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-medium"
                                     >
-                                        <option value="user">User</option>
-                                        <option value="admin">Admin</option>
+                                        {(user?.role === 'super_admin' || (user?.role === 'admin' && formData.role !== 'super_admin')) && (
+                                            <>
+                                                <option value="user">User</option>
+                                                <option value="admin">Admin</option>
+                                            </>
+                                        )}
                                         {user?.role === 'super_admin' && (
                                             <option value="super_admin">Super Admin</option>
                                         )}
