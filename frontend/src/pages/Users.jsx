@@ -158,20 +158,23 @@ const Users = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Access</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Balance</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Balance</th>
+                                {user?.role === 'super_admin' && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 5 : 4} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading...</span>
                                     </td>
                                 </tr>
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 5 : 4} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No user accounts found.
                                     </td>
                                 </tr>
@@ -205,7 +208,7 @@ const Users = () => {
                                                 <span className="text-xs font-medium">{u.site_name || 'No Site'}</span>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-3 text-right">
                                             <div className={cn(
                                                 "inline-flex items-center px-2.5 py-1 rounded text-xs font-bold uppercase border",
                                                 parseFloat(u.balance) >= 0
@@ -216,20 +219,18 @@ const Users = () => {
                                                 {parseFloat(u.balance).toLocaleString()}
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <div className="flex items-center justify-end space-x-2">
-                                                {(user?.role === 'super_admin' || (user?.role === 'admin' && u.role !== 'super_admin')) && (
-                                                    <>
-                                                        <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                            <Edit2 className="w-4 h-4" />
-                                                        </button>
-                                                        <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </td>
+                                        {user?.role === 'super_admin' && (
+                                            <td className="px-5 py-3 text-right">
+                                                <div className="flex items-center justify-end space-x-2">
+                                                    <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </button>
+                                                    <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
