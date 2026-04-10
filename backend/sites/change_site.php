@@ -6,7 +6,7 @@ allowMethods(['POST']);
 authRequired();
 
 // ONLY ADMIN CAN CHANGE SITES
-if (($_SESSION['role'] ?? 'user') !== 'admin') {
+if (!in_array($_SESSION['role'] ?? 'user', ['super_admin', 'admin'])) {
     jsonResponse(false, "Only admin can change sites");
 }
 

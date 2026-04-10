@@ -28,7 +28,7 @@ switch ($action) {
 
     case "update":
         siteRequired();
-        roleRequired(['admin']); 
+        roleRequired(['super_admin']); 
 
         echo json_encode(
             updateAccount(
@@ -42,7 +42,7 @@ switch ($action) {
 
     case "delete":
         siteRequired();
-        roleRequired(['admin']);
+        roleRequired(['super_admin']);
         echo json_encode(
             deleteAccount($db, $_POST['id'] ?? '')
         );

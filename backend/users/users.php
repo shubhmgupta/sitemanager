@@ -10,6 +10,11 @@ $action = $_POST['action'] ?? '';
 switch ($action) {
 
     case "create":
+        roleRequired(['super_admin', 'admin']);
+        $new_role = $_POST['role'] ?? 'user';
+        if ($_SESSION['role'] !== 'super_admin' && $new_role === 'super_admin') {
+            jsonResponse(false, "Only super administrators can create super administrator accounts", null, 403);
+        }
         echo json_encode(
             createUser(
                 $db,
@@ -17,12 +22,13 @@ switch ($action) {
                 $_POST['username'] ?? '',
                 $_POST['password'] ?? '',
                 $_POST['site_id'] ?? '',
-                $_POST['role'] ?? 'user'
+                $new_role
             )
         );
         break;
 
     case "update":
+        roleRequired(['super_admin']);
         echo json_encode(
             updateUser(
                 $db,
@@ -36,6 +42,7 @@ switch ($action) {
         break;
 
     case "delete":
+        roleRequired(['super_admin']);
         echo json_encode(
             deleteUser(
                 $db,

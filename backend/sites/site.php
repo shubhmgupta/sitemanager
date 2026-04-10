@@ -11,6 +11,7 @@ $action = $_POST['action'] ?? '';
 switch ($action) {
 
     case "create":
+        roleRequired(['super_admin', 'admin']);
         echo json_encode(
             createSite(
                 $db,
@@ -21,6 +22,7 @@ switch ($action) {
         break;
 
     case "update":
+        roleRequired(['super_admin']);
         echo json_encode(
             updateSite(
                 $db,
@@ -32,6 +34,7 @@ switch ($action) {
         break;
 
     case "delete":
+        roleRequired(['super_admin']);
         echo json_encode(
             deleteSite(
                 $db,

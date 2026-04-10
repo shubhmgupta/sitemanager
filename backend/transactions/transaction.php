@@ -44,7 +44,7 @@ switch ($action) {
         break;
 
     case "fetch_global_admin":
-        roleRequired(['admin']);
+        roleRequired(['super_admin', 'admin']);
         echo json_encode(
             getAllAdminTransactions(
                 $db, 
@@ -75,7 +75,7 @@ switch ($action) {
         break;
 
     case "delete":
-        roleRequired(['admin']);
+        roleRequired(['super_admin']);
         echo json_encode(
             deleteTransaction($db, $_POST['id'] ?? '')
         );

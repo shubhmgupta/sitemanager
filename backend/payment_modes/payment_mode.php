@@ -4,7 +4,7 @@ require_once "functions.php";
 
 allowMethods(['POST']);
 authRequired();
-roleRequired(['admin']);
+roleRequired(['super_admin', 'admin']);
 
 $action = $_POST['action'] ?? '';
 
@@ -23,6 +23,7 @@ switch ($action) {
         break;
 
     case "update":
+        roleRequired(['super_admin']);
         $id   = $_POST['id'] ?? '';
         $name = trim($_POST['name'] ?? '');
         if (empty($id) || empty($name)) {
@@ -32,6 +33,7 @@ switch ($action) {
         break;
 
     case "delete":
+        roleRequired(['super_admin']);
         $id = $_POST['id'] ?? '';
         if (empty($id)) {
             jsonResponse(false, "Payment mode ID is required");

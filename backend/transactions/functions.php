@@ -173,7 +173,7 @@ function getAllAdminTransactions($db, $from_date = null, $to_date = null, $accou
             INNER JOIN accounts ta ON t.to_account_id = ta.id
             INNER JOIN users u ON fa.user_id = u.id
             LEFT JOIN payment_modes pm ON t.payment_mode_id = pm.id
-            WHERE u.role = 'admin'
+            WHERE u.role IN ('super_admin', 'admin')
         ";
 
         $params = [];

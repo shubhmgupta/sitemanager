@@ -22,6 +22,7 @@ switch ($action) {
         break;
 
     case "update":
+        roleRequired(['super_admin']);
         echo json_encode(
             updateVehicle(
                 $db,
@@ -34,6 +35,7 @@ switch ($action) {
         break;
 
     case "delete":
+        roleRequired(['super_admin']);
         echo json_encode(
             deleteVehicle(
                 $db,

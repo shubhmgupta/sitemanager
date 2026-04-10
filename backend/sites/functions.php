@@ -71,7 +71,7 @@ function deleteSite($db, $id) {
 
 function getSites($db, $role = 'admin', $assigned_id = null) {
     try {
-        if ($role === 'admin') {
+        if (in_array($role, ['super_admin', 'admin'])) {
             $stmt = $db->query("SELECT * FROM sites ORDER BY id DESC");
             $sites = $stmt->fetchAll();
         } else {
