@@ -107,7 +107,7 @@ const Transactions = () => {
                 
                 let visibleAccounts = [];
                 // Filter accounts for the logged-in user (if not admin)
-                if (user?.role === 'admin') {
+                if (['super_admin', 'admin'].includes(user?.role)) {
                     visibleAccounts = accounts;
                 } else {
                     visibleAccounts = accounts.filter(acc => String(acc.user_id) === String(user?.id));
@@ -375,7 +375,7 @@ const Transactions = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
-                                {user?.role === 'admin' && (
+                                {user?.role === 'super_admin' && (
                                     <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
                                 )}
                             </tr>
@@ -383,14 +383,14 @@ const Transactions = () => {
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Syncing Transactions...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No transaction Transactions found.
                                     </td>
                                 </tr>
@@ -456,7 +456,7 @@ const Transactions = () => {
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
-                                        {user?.role === 'admin' && (
+                                        {user?.role === 'super_admin' && (
                                             <td className="px-5 py-3 text-center">
                                                 <button
                                                     onClick={() => handleDelete(t.id)}
@@ -508,7 +508,7 @@ const Transactions = () => {
                                         {Math.abs(netTotal).toLocaleString()}
                                     </span>
                                 </td>
-                                <td colSpan={user?.role === 'admin' ? 3 : 2} className="px-5 py-3"></td>
+                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-3"></td>
                             </tr>
                         </tfoot>
                     </table>

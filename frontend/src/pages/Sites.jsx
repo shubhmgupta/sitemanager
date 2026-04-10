@@ -3,8 +3,10 @@ import { Plus, Edit2, Trash2, Search, MapPin, Globe, Loader2, X } from 'lucide-r
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const Sites = () => {
+    const { user } = useAuth();
     const [sites, setSites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -135,20 +137,22 @@ const Sites = () => {
                             <tr className="border-b border-slate-100 bg-slate-50/30">
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Detail</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">URL / Info</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                {user?.role === 'super_admin' && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="3" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading...</span>
                                     </td>
                                 </tr>
                             ) : filteredSites.length === 0 ? (
                                 <tr>
-                                    <td colSpan="3" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No sites records found.
                                     </td>
                                 </tr>
@@ -169,16 +173,18 @@ const Sites = () => {
                                                 <span className="text-xs truncate max-w-[250px]">{site.site_url || 'No URL'}</span>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <div className="flex items-center justify-end space-x-2">
-                                                <button onClick={() => openModal(site)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                    <Edit2 className="w-4 h-4" />
-                                                </button>
-                                                <button onClick={() => handleDelete(site.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        </td>
+                                        {user?.role === 'super_admin' && (
+                                            <td className="px-5 py-3 text-right">
+                                                <div className="flex items-center justify-end space-x-2">
+                                                    <button onClick={() => openModal(site)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </button>
+                                                    <button onClick={() => handleDelete(site.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}

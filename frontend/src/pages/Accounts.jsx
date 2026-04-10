@@ -222,7 +222,7 @@ const Accounts = () => {
                                     <div className={`w-10 h-10 rounded ${typeInfo.bg} flex items-center justify-center ${typeInfo.color} border border-slate-100`}>
                                         <typeInfo.icon className="w-5 h-5" />
                                     </div>
-                                    {user?.role === 'admin' && (
+                                    {user?.role === 'super_admin' && (
                                         <div className="flex items-center space-x-1">
                                             <button onClick={() => openModal(account)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
                                                 <Edit2 className="w-4 h-4" />

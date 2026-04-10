@@ -16,7 +16,7 @@ const Users = () => {
     const [formData, setFormData] = useState({ name: '', username: '', password: '', site_id: '', role: 'user' });
     const [submitting, setSubmitting] = useState(false);
 
-    if (user?.role !== 'admin') {
+    if (!['super_admin', 'admin'].includes(user?.role)) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[50vh] text-slate-400">
                 <Shield className="w-12 h-12 mb-4 text-rose-500 opacity-20" />
@@ -158,7 +158,9 @@ const Users = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Access</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Balance</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                {user?.role === 'super_admin' && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
@@ -192,7 +194,7 @@ const Users = () => {
                                         <td className="px-5 py-3">
                                             <span className={cn(
                                                 "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
-                                                u.role === 'admin'
+                                                ['super_admin', 'admin'].includes(u.role)
                                                     ? "bg-slate-900 text-white border-slate-900"
                                                     : "bg-slate-100 text-slate-500 border-slate-200"
                                             )}>
@@ -216,16 +218,18 @@ const Users = () => {
                                                 {parseFloat(u.balance).toLocaleString()}
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <div className="flex items-center justify-end space-x-2">
-                                                <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                    <Edit2 className="w-4 h-4" />
-                                                </button>
-                                                <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        </td>
+                                        {user?.role === 'super_admin' && (
+                                            <td className="px-5 py-3 text-right">
+                                                <div className="flex items-center justify-end space-x-2">
+                                                    <button onClick={() => openModal(u)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </button>
+                                                    <button onClick={() => handleDelete(u.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
@@ -312,6 +316,9 @@ const Users = () => {
                                     >
                                         <option value="user">User</option>
                                         <option value="admin">Admin</option>
+                                        {user?.role === 'super_admin' && (
+                                            <option value="super_admin">Super Admin</option>
+                                        )}
                                     </select>
                                 </div>
                             </div>

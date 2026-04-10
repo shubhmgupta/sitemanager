@@ -65,15 +65,15 @@ const Layout = ({ children }) => {
     const closeSidebar = () => setIsSidebarOpen(false);
 
     const navItems = [
-        { name: 'Dashboard', icon: LayoutDashboard, path: '/', role: 'admin' },
-        { name: 'Sites', icon: MapPin, path: '/sites', role: 'admin' },
-        { name: 'Users', icon: Users, path: '/users', role: 'admin' },
+        { name: 'Dashboard', icon: LayoutDashboard, path: '/', roles: ['super_admin', 'admin'] },
+        { name: 'Sites', icon: MapPin, path: '/sites', roles: ['super_admin', 'admin'] },
+        { name: 'Users', icon: Users, path: '/users', roles: ['super_admin', 'admin'] },
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
         { name: 'Accounts', icon: Wallet, path: '/accounts'},
-        { name: 'Modes', icon: CreditCard, path: '/payment-modes', role: 'admin' },
+        { name: 'Modes', icon: CreditCard, path: '/payment-modes', roles: ['super_admin', 'admin'] },
     ];
 
-    const filteredNavItems = navItems.filter(item => !item.role || item.role === user?.role);
+    const filteredNavItems = navItems.filter(item => !item.roles || item.roles.includes(user?.role));
 
     return (
         <div className="flex h-screen bg-slate-50 font-sans antialiased text-slate-900 overflow-hidden">
@@ -146,7 +146,7 @@ const Layout = ({ children }) => {
                             <Menu className="w-5 h-5 text-slate-600" />
                         </button>
 
-                        {user?.role === 'admin' ? (
+                        {['super_admin', 'admin'].includes(user?.role) ? (
                             <div className="relative">
                                 <select
                                     value={user?.site_id || ''}

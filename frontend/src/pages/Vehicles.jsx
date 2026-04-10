@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const Vehicles = () => {
-    const { siteChangeCounter } = useAuth();
+    const { siteChangeCounter, user } = useAuth();
     const [vehicles, setVehicles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -260,12 +260,16 @@ const Vehicles = () => {
                                                 >
                                                     <ClipboardList className="w-4 h-4" />
                                                 </button>
-                                                <button onClick={() => openModal(vehicle)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                    <Edit2 className="w-4 h-4" />
-                                                </button>
-                                                <button onClick={() => handleDelete(vehicle.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
+                                                {user?.role === 'super_admin' && (
+                                                    <>
+                                                        <button onClick={() => openModal(vehicle)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
+                                                            <Edit2 className="w-4 h-4" />
+                                                        </button>
+                                                        <button onClick={() => handleDelete(vehicle.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>

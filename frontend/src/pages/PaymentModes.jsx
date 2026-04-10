@@ -3,8 +3,10 @@ import { Plus, Pencil, Trash2, Loader2, X, CreditCard } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const PaymentModes = () => {
+    const { user } = useAuth();
     const [modes, setModes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -129,20 +131,22 @@ const PaymentModes = () => {
                             <tr className="border-b border-slate-100 bg-slate-50/30">
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest w-16">#</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Name</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right w-32">Actions</th>
+                                {user?.role === 'super_admin' && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right w-32">Actions</th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="3" className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading...</span>
                                     </td>
                                 </tr>
                             ) : modes.length === 0 ? (
                                 <tr>
-                                    <td colSpan="3" className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No payment modes found. Add one to get started.
                                     </td>
                                 </tr>
@@ -153,24 +157,26 @@ const PaymentModes = () => {
                                         <td className="px-5 py-3">
                                             <span className="text-sm font-bold text-slate-700">{mode.name}</span>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <div className="flex items-center justify-end space-x-1">
-                                                <button
-                                                    onClick={() => openEditModal(mode)}
-                                                    className="p-1.5 hover:bg-slate-100 rounded transition-colors text-slate-400 hover:text-slate-700"
-                                                    title="Edit"
-                                                >
-                                                    <Pencil className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDelete(mode)}
-                                                    className="p-1.5 hover:bg-rose-50 rounded transition-colors text-slate-400 hover:text-rose-600"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
+                                        {user?.role === 'super_admin' && (
+                                            <td className="px-5 py-3 text-right">
+                                                <div className="flex items-center justify-end space-x-1">
+                                                    <button
+                                                        onClick={() => openEditModal(mode)}
+                                                        className="p-1.5 hover:bg-slate-100 rounded transition-colors text-slate-400 hover:text-slate-700"
+                                                        title="Edit"
+                                                    >
+                                                        <Pencil className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(mode)}
+                                                        className="p-1.5 hover:bg-rose-50 rounded transition-colors text-slate-400 hover:text-rose-600"
+                                                        title="Delete"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
