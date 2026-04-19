@@ -4,6 +4,7 @@ import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import Combobox from '../components/Combobox';
 
 const Transactions = () => {
     const { siteChangeCounter, user } = useAuth();
@@ -11,12 +12,14 @@ const Transactions = () => {
     const [allAccounts, setAllAccounts] = useState([]);
     const [userAccounts, setUserAccounts] = useState([]);
     const [paymentModes, setPaymentModes] = useState([]);
+    const [sites, setSites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     // Filters
+    const [selectedSite, setSelectedSite] = useState('all');
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
     const [selectedAccount, setSelectedAccount] = useState('');
@@ -24,22 +27,43 @@ const Transactions = () => {
     const [filterToAccount, setFilterToAccount] = useState('');
 
     const [formData, setFormData] = useState({
+        site_id: '',
         from_account_id: '',
         to_account_id: '',
         amount: '',
         payment_mode_id: '',
         narration: '',
+        transaction_date: '',
         bill: null
     });
     const [lightboxImage, setLightboxImage] = useState(null);
 
     // Prevent flickering/double fetch
-    const lastFetchParams = useRef({ siteId: null, accId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
+    const lastFetchParams = useRef({ siteId: null, selectedSite: 'all', accId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
+
+    useEffect(() => {
+        const loadSites = async () => {
+            if (user?.role === 'admin' || user?.role === 'super_admin') {
+                try {
+                    const fd = new FormData();
+                    fd.append('action', 'fetch');
+                    const res = await api.post('/sites/site.php', fd);
+                    if (res.data.status) {
+                        setSites(res.data.data);
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        };
+        loadSites();
+    }, [user?.role]);
 
     useEffect(() => {
         // Only run if params actually changed from what we last FETCHED
         const currentParams = JSON.stringify({
             siteId: siteChangeCounter,
+            selectedSite,
             accId: selectedAccount,
             fDate: fromDate,
             tDate: toDate,
@@ -51,12 +75,13 @@ const Transactions = () => {
         if (currentParams !== lastParams) {
             fetchInitialData();
         }
-    }, [siteChangeCounter, fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount]);
+    }, [siteChangeCounter, selectedSite, fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount]);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount, fAcc = filterFromAccount, tAcc = filterToAccount) => {
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, accId = selectedAccount, fAcc = filterFromAccount, tAcc = filterToAccount, sSite = selectedSite) => {
         // Update ref immediately to "lock" this fetch
         lastFetchParams.current = {
             siteId: siteChangeCounter,
+            selectedSite: sSite,
             accId,
             fDate,
             tDate,
@@ -66,27 +91,24 @@ const Transactions = () => {
 
         setLoading(true);
         try {
-            // For non-admin users, if no account is selected in ledger filter, we might want to auto-select
-            // BUT now we have "From" and "To" filters too. The "Account" filter acts as "Involving".
-            // Let's keep existing logic for "Account" filter initialization but it's less critical if we have other filters.
-            
-            /* 
-               COMMENTED OUT: Auto-selecting an account might be annoying if user just wants to see ALL transactions 
-               using 'From' / 'To' filters. Let's relax this constraint.
-               If user wants to see ledger for specific account, they can select it.
-            */
-
             const transParams = new URLSearchParams({ action: 'fetch' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
             if (accId) transParams.append('account_id', accId);
             if (fAcc) transParams.append('from_account_filter', fAcc);
             if (tAcc) transParams.append('to_account_filter', tAcc);
+            if (sSite && sSite !== 'all') transParams.append('site_id', sSite);
+
+            const accParams = new URLSearchParams({ action: 'fetch' });
+            accParams.append('site_id', sSite || 'all');
+
+            const allAccParams = new URLSearchParams({ action: 'fetch_list' });
+            allAccParams.append('site_id', sSite || 'all');
 
             const promises = [
                 api.post('/transactions/transaction.php', transParams),
-                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch' })),
-                api.post('/accounts/accounts.php', new URLSearchParams({ action: 'fetch_list' })),
+                api.post('/accounts/accounts.php', accParams),
+                api.post('/accounts/accounts.php', allAccParams),
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
             ];
             
@@ -125,7 +147,7 @@ const Transactions = () => {
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount);
+        fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount, selectedSite);
     };
 
     const handleResetFilters = () => {
@@ -134,9 +156,10 @@ const Transactions = () => {
         setSelectedAccount('');
         setFilterFromAccount('');
         setFilterToAccount('');
-        fetchInitialData('', '', '', '', '');
+        setSelectedSite('all');
+        fetchInitialData('', '', '', '', '', 'all');
     };
-    
+
     const handleDelete = async (id) => {
         if (!window.confirm("Are you sure you want to delete this transaction? This action cannot be undone.")) {
             return;
@@ -150,7 +173,7 @@ const Transactions = () => {
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success(res.data.message || "Transaction deleted");
-                fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount);
+                fetchInitialData(fromDate, toDate, selectedAccount, filterFromAccount, filterToAccount, selectedSite);
             } else {
                 toast.error(res.data.message || "Failed to delete");
             }
@@ -170,11 +193,17 @@ const Transactions = () => {
         try {
             const fd = new FormData();
             fd.append('action', 'create');
+            if (formData.site_id) {
+                fd.append('site_id', formData.site_id);
+            }
             fd.append('from_account_id', formData.from_account_id);
             fd.append('to_account_id', formData.to_account_id);
             fd.append('amount', formData.amount);
             fd.append('payment_mode_id', formData.payment_mode_id);
             fd.append('narration', formData.narration);
+            if (formData.transaction_date) {
+                fd.append('transaction_date', formData.transaction_date);
+            }
             if (formData.bill) {
                 fd.append('bill', formData.bill);
             }
@@ -204,6 +233,7 @@ const Transactions = () => {
             amount: '',
             payment_mode_id: '',
             narration: '',
+            transaction_date: new Date().toISOString().split('T')[0],
             bill: null
         });
         setIsModalOpen(true);
@@ -216,7 +246,8 @@ const Transactions = () => {
     const filteredTransactions = transactions.filter(t =>
         (t.narration || '').toLowerCase().includes(search.toLowerCase()) ||
         (t.from_account || '').toLowerCase().includes(search.toLowerCase()) ||
-        (t.to_account || '').toLowerCase().includes(search.toLowerCase())
+        (t.to_account || '').toLowerCase().includes(search.toLowerCase()) ||
+        (t.site_name || '').toLowerCase().includes(search.toLowerCase())
     );
 
     const { totalIncome, totalExpense, netTotal } = filteredTransactions.reduce((acc, t) => {
@@ -285,6 +316,23 @@ const Transactions = () => {
                         </div>
 
                         <div className="flex flex-wrap items-end gap-2 w-full">
+                            {(user?.role === 'admin' || user?.role === 'super_admin') && (
+                                <div className="flex flex-col gap-1">
+                                    <span className="text-xs font-bold text-slate-400 uppercase">Site</span>
+                                    <select
+                                        value={selectedSite}
+                                        onChange={(e) => setSelectedSite(e.target.value)}
+                                        className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                                    >
+                                        <option value="all">All Sites</option>
+                                        {sites.map(site => (
+                                            <option key={site.id} value={site.id}>
+                                                {site.site_name || site.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
                             <div className="flex flex-col gap-1">
                                 <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
                                 <select
@@ -370,6 +418,9 @@ const Transactions = () => {
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/30">
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>
+                                {(user?.role === 'admin' || user?.role === 'super_admin') && (
+                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
+                                )}
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Movement</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell">Mode</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
@@ -383,14 +434,14 @@ const Transactions = () => {
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'super_admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 8 : (user?.role === 'admin' ? 7 : 6)} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Syncing Transactions...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'super_admin' ? 7 : 6} className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 8 : (user?.role === 'admin' ? 7 : 6)} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No transaction Transactions found.
                                     </td>
                                 </tr>
@@ -403,6 +454,13 @@ const Transactions = () => {
                                                 <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
                                         </td>
+                                        {(user?.role === 'admin' || user?.role === 'super_admin') && (
+                                            <td className="px-5 py-3">
+                                                <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
+                                                    {t.site_name || '-'}
+                                                </span>
+                                            </td>
+                                        )}
                                         <td className="px-5 py-3">
                                             <div className="flex items-center space-x-2.5">
                                                 <span className="text-xs font-bold px-2 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter shrink-0">{t.from_account}</span>
@@ -452,7 +510,7 @@ const Transactions = () => {
                                             )}
                                         </td>
                                         <td className="px-5 py-3">
-                                            <div className="flex items-center text-slate-500 text-sm font-medium italic truncate max-w-[150px]">
+                                            <div className="text-slate-500 text-sm font-medium italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
@@ -473,7 +531,7 @@ const Transactions = () => {
                         </tbody>
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
-                                <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
+                                <td colSpan={(user?.role === 'admin' || user?.role === 'super_admin') ? 4 : 3} className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
                                     <div className="flex items-center justify-end space-x-4">
                                         {(totalIncome > 0 || totalExpense > 0) && (
                                             <div className="flex items-center space-x-3 text-[10px] opacity-80 mr-4 border-r border-slate-700 pr-4">
@@ -527,35 +585,42 @@ const Transactions = () => {
                         </div>
 
                         <form onSubmit={handleSubmit} className="p-5 space-y-5">
+                            {(user?.role === 'admin' || user?.role === 'super_admin') && (
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-0.5">Select Origin Site</label>
+                                    <Combobox
+                                        required
+                                        value={formData.site_id}
+                                        onChange={(val) => setFormData({ ...formData, site_id: val })}
+                                        options={sites.map(s => ({ value: s.id, label: s.site_name }))}
+                                        placeholder="-- Choose Site --"
+                                        className="w-full bg-slate-50/50"
+                                    />
+                                </div>
+                            )}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-bold text-rose-500 uppercase tracking-widest ml-0.5">Debit (From)</label>
-                                    <select
+                                    <Combobox
                                         required
                                         value={formData.from_account_id}
-                                        onChange={(e) => setFormData({ ...formData, from_account_id: e.target.value })}
-                                        className="w-full px-3 py-2 bg-rose-50/30 border border-rose-100 rounded text-xs outline-none focus:border-rose-400 transition-all font-bold"
-                                    >
-                                        <option value="">Source</option>
-                                        {userAccounts.map(acc => (
-                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => setFormData({ ...formData, from_account_id: val })}
+                                        options={userAccounts.map(acc => ({ value: acc.id, label: acc.name }))}
+                                        placeholder="Source"
+                                        className="w-full bg-rose-50/30"
+                                    />
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest ml-0.5">Credit (To)</label>
-                                    <select
+                                    <Combobox
                                         required
                                         value={formData.to_account_id}
-                                        onChange={(e) => setFormData({ ...formData, to_account_id: e.target.value })}
-                                        className="w-full px-2 py-1.5 bg-emerald-50/30 border border-emerald-100 rounded text-[11px] outline-none focus:border-emerald-400 transition-all font-bold"
-                                    >
-                                        <option value="">Target</option>
-                                        {allAccounts.map(acc => (
-                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => setFormData({ ...formData, to_account_id: val })}
+                                        options={allAccounts.map(acc => ({ value: acc.id, label: acc.name }))}
+                                        placeholder="Target"
+                                        className="w-full bg-emerald-50/30"
+                                    />
                                 </div>
                             </div>
 
@@ -575,17 +640,13 @@ const Transactions = () => {
 
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Mode</label>
-                                    <select
+                                    <Combobox
                                         required
                                         value={formData.payment_mode_id}
-                                        onChange={(e) => setFormData({ ...formData, payment_mode_id: e.target.value })}
-                                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-bold uppercase"
-                                    >
-                                        <option value="">Select</option>
-                                        {paymentModes.map(mode => (
-                                            <option key={mode.id} value={mode.id}>{mode.name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => setFormData({ ...formData, payment_mode_id: val })}
+                                        options={paymentModes.map(pm => ({ value: pm.id, label: pm.name }))}
+                                        placeholder="Select"
+                                    />
                                 </div>
                             </div>
 
@@ -599,9 +660,20 @@ const Transactions = () => {
                                 />
                             </div>
 
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Attach Bill (Optional)</label>
-                                <div className="relative group/file">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Date</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={formData.transaction_date}
+                                        onChange={(e) => setFormData({ ...formData, transaction_date: e.target.value })}
+                                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-bold"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Attach Bill (Optional)</label>
+                                    <div className="relative group/file">
                                     <input
                                         type="file"
                                         accept="image/*"
@@ -638,6 +710,7 @@ const Transactions = () => {
                                         )}
                                     </label>
                                 </div>
+                            </div>
                             </div>
 
                             <div className="flex gap-3 pt-3">

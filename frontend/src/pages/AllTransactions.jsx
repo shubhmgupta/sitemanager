@@ -9,8 +9,10 @@ const AllTransactions = () => {
     const { user, siteChangeCounter } = useAuth();
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
+    const [sites, setSites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [selectedSite, setSelectedSite] = useState('');
     const [lightboxImage, setLightboxImage] = useState(null);
 
     // Filters
@@ -18,15 +20,32 @@ const AllTransactions = () => {
     const [toDate, setToDate] = useState('');
 
     useEffect(() => {
-        fetchInitialData();
-    }, [siteChangeCounter, fromDate, toDate]);
+        const fetchInitialMeta = async () => {
+            try {
+                const fd = new FormData();
+                fd.append('action', 'fetch');
+                const siteRes = await api.post('/sites/site.php', fd);
+                if (siteRes.data.status) {
+                    setSites(siteRes.data.data);
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        };
+        fetchInitialMeta();
+    }, []);
 
-    const fetchInitialData = async (fDate = fromDate, tDate = toDate) => {
+    useEffect(() => {
+        fetchInitialData();
+    }, [siteChangeCounter, fromDate, toDate, selectedSite]);
+
+    const fetchInitialData = async (fDate = fromDate, tDate = toDate, sSite = selectedSite) => {
         setLoading(true);
         try {
             const transParams = new URLSearchParams({ action: 'fetch_global_admin' });
             if (fDate) transParams.append('from_date', fDate);
             if (tDate) transParams.append('to_date', tDate);
+            if (sSite && sSite !== 'all') transParams.append('site_id', sSite);
 
             const transRes = await api.post('/transactions/transaction.php', transParams);
             console.log("DEBUG: AllTransactions Response:", transRes.data);
@@ -47,13 +66,14 @@ const AllTransactions = () => {
     };
 
     const handleApplyFilters = () => {
-        fetchInitialData(fromDate, toDate);
+        fetchInitialData(fromDate, toDate, selectedSite);
     };
 
     const handleResetFilters = () => {
         setFromDate('');
         setToDate('');
-        fetchInitialData('', '');
+        setSelectedSite('');
+        fetchInitialData('', '', '');
     };
 
     const handleDelete = async (id) => {
@@ -68,7 +88,7 @@ const AllTransactions = () => {
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success("Transaction deleted from global registry");
-                fetchInitialData(fromDate, toDate);
+                fetchInitialData(fromDate, toDate, selectedSite);
             } else {
                 toast.error(res.data.message || "Failed to delete");
             }
@@ -114,6 +134,21 @@ const AllTransactions = () => {
                         </div>
 
                         <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-1.5">
+                                <span className="text-xs font-bold text-slate-400 uppercase">Site</span>
+                                <select
+                                    value={selectedSite}
+                                    onChange={(e) => setSelectedSite(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                                >
+                                    <option value="">All Sites</option>
+                                    {sites.map(site => (
+                                        <option key={site.id} value={site.id}>
+                                            {site.site_name || site.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                             <div className="flex items-center space-x-1.5">
                                 <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                                 <input
@@ -232,7 +267,7 @@ const AllTransactions = () => {
                                             )}
                                         </td>
                                         <td className="px-5 py-3">
-                                            <div className="text-slate-500 text-xs italic truncate max-w-[200px]">
+                                            <div className="text-slate-500 text-xs italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
                                                 {t.narration || '-'}
                                             </div>
                                         </td>

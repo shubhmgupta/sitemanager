@@ -157,7 +157,6 @@ const Users = () => {
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">User Profile</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Role</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site Access</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Balance</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Balance</th>
                                 {user?.role === 'super_admin' && (
                                     <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
@@ -205,18 +204,20 @@ const Users = () => {
                                         <td className="px-5 py-3">
                                             <div className="flex items-center space-x-2 text-slate-500">
                                                 <MapPin className="w-3.5 h-3.5" />
-                                                <span className="text-xs font-medium">{u.site_name || 'No Site'}</span>
+                                                <span className="text-xs font-medium">
+                                                    {(u.role === 'admin' || u.role === 'super_admin') ? 'All Sites' : (u.site_name || 'No Site')}
+                                                </span>
                                             </div>
                                         </td>
                                         <td className="px-5 py-3 text-right">
                                             <div className={cn(
                                                 "inline-flex items-center px-2.5 py-1 rounded text-xs font-bold uppercase border",
-                                                parseFloat(u.balance) >= 0
+                                                parseFloat(u.balance || 0) >= 0
                                                     ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                                                     : "bg-rose-50 text-rose-600 border-rose-100"
                                             )}>
                                                 <IndianRupee className="w-3 h-3 mr-0.5" />
-                                                {parseFloat(u.balance).toLocaleString()}
+                                                {parseFloat(u.balance || 0).toLocaleString()}
                                             </div>
                                         </td>
                                         {user?.role === 'super_admin' && (
@@ -296,12 +297,12 @@ const Users = () => {
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Assign Site</label>
                                     <select
-                                        required
+                                        required={!['super_admin', 'admin'].includes(formData.role)}
                                         value={formData.site_id}
                                         onChange={(e) => setFormData({ ...formData, site_id: e.target.value })}
                                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all font-medium"
                                     >
-                                        <option value="">Select Site</option>
+                                        <option value="">{['super_admin', 'admin'].includes(formData.role) ? 'All Sites (Global)' : 'Select Site'}</option>
                                         {sites.map(site => (
                                             <option key={site.id} value={site.id}>{site.site_name || site.name}</option>
                                         ))}

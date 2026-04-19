@@ -4,23 +4,60 @@ import { LayoutDashboard, Users, Wallet, ArrowRightLeft, Loader2, IndianRupee, H
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Filler,
+  Legend,
+} from 'chart.js';
+import { Line, Bar } from 'react-chartjs-2';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Filler,
+  Legend
+);
 
 const Dashboard = () => {
-    const { siteChangeCounter } = useAuth();
+    const { siteChangeCounter, user } = useAuth();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [chartTab, setChartTab] = useState('all_time');
 
     useEffect(() => {
         fetchDashboard();
     }, [siteChangeCounter]);
 
     const fetchDashboard = async () => {
+        setLoading(true);
         try {
             const res = await api.post('/reports/dashboard.php');
             if (res.data.status) {
                 // Filter out Total Vehicles from UI
                 const filteredStats = res.data.data.stats.filter(stat => stat.label !== 'Total Vehicles');
-                setData({ ...res.data.data, stats: filteredStats });
+                
+                // Parse SQL string amounts to floats so Recharts actually renders the data
+                const charts = {
+                    all_time: (res.data.data.charts?.all_time || []).map(d => ({ ...d, total_amount: parseFloat(d.total_amount || 0) })),
+                    today: (res.data.data.charts?.today || []).map(d => ({ ...d, total_amount: parseFloat(d.total_amount || 0) })),
+                    weekly: (res.data.data.charts?.weekly || []).map(d => ({ ...d, total_amount: parseFloat(d.total_amount || 0) })),
+                    monthly: (res.data.data.charts?.monthly || []).map(d => ({ ...d, total_amount: parseFloat(d.total_amount || 0) })),
+                    siteCompare: (res.data.data.charts?.siteCompare || []).map(d => ({ ...d, total_amount: parseFloat(d.total_amount || 0) }))
+                };
+
+                setData({ ...res.data.data, stats: filteredStats, charts });
             }
         } catch (err) {
             console.error(err);
@@ -40,6 +77,30 @@ const Dashboard = () => {
         );
     }
 
+    const currentChartData = data?.charts?.[chartTab] || [];
+    let uniqueLabels = currentChartData.map(d => d.label);
+
+    let lineChartDatasets = [{
+        label: 'Amount (₹)',
+        data: currentChartData.map(d => d.total_amount),
+        fill: true,
+        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+        borderColor: '#10b981',
+        borderWidth: 2,
+        tension: 0.4
+    }];
+
+    if (lineChartDatasets[0].data.length === 0) {
+        uniqueLabels = ['No Data'];
+        lineChartDatasets[0].data = [0];
+    }
+
+    console.log("Current Active Tab:", chartTab);
+    console.log("API Chart Data payload for tab:", currentChartData);
+    console.log("Formatted X-Axis Labels (Sites):", uniqueLabels);
+    console.log("Formatted Y-Axis Data (Amounts):", lineChartDatasets[0].data);
+    console.log("Recent Transactions:", data?.recent_transactions);
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -49,7 +110,7 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {data?.stats.map((stat, i) => {
                     const Icon = icons[i] || User;
                     return (
@@ -67,6 +128,81 @@ const Dashboard = () => {
                         </div>
                     );
                 })}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white p-4 rounded border border-slate-200">
+                     <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 space-y-2 sm:space-y-0">
+                         <h3 className="text-sm font-bold text-slate-900 flex items-center">
+                            <div className="w-1 h-4 bg-emerald-600 rounded-full mr-2" />
+                            Transaction Trends
+                        </h3>
+                        <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded">
+                            {['all_time', 'today', 'weekly', 'monthly'].map(tab => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setChartTab(tab)}
+                                    className={`px-3 py-1 text-[10px] font-bold uppercase rounded ${chartTab === tab ? 'bg-white shadow text-emerald-600' : 'text-slate-500 hover:text-slate-900'}`}
+                                >
+                                    {tab.replace('_', ' ')}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div style={{ position: 'relative', width: '100%', height: '260px', minWidth: 0 }}>
+                        <Bar 
+                            data={{
+                                labels: uniqueLabels,
+                                datasets: lineChartDatasets
+                            }}
+                            options={{
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    x: { grid: { display: false } },
+                                    y: { border: { dash: [4, 4] }, grid: { color: '#f1f5f9' }, beginAtZero: true }
+                                }
+                            }}
+                        />
+                    </div>
+                </div>
+
+                {user?.role === 'super_admin' && (
+                    <div className="bg-white p-4 rounded border border-slate-200">
+                        <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center">
+                            <div className="w-1 h-4 bg-indigo-600 rounded-full mr-2" />
+                            Site Comparison (Total Volumes)
+                        </h3>
+                        <div style={{ position: 'relative', width: '100%', height: '260px', minWidth: 0 }}>
+                            <Bar 
+                                data={{
+                                    labels: (data?.charts?.siteCompare || []).length > 0 
+                                        ? (data?.charts?.siteCompare || []).map(d => d.name || 'Unknown')
+                                        : ['No Data'],
+                                    datasets: [{
+                                        label: 'Amount (₹)',
+                                        data: (data?.charts?.siteCompare || []).length > 0 
+                                            ? (data?.charts?.siteCompare || []).map(d => d.total_amount)
+                                            : [0],
+                                        backgroundColor: '#4f46e5',
+                                        borderRadius: 4
+                                    }]
+                                }}
+                                options={{
+                                    indexAxis: 'y',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { legend: { display: false } },
+                                    scales: {
+                                        x: { border: { dash: [4, 4] }, grid: { color: '#f1f5f9' }, beginAtZero: true },
+                                        y: { grid: { display: false } }
+                                    }
+                                }}
+                            />
+                        </div>
+                    </div>
+                )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

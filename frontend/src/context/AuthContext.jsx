@@ -1,7 +1,14 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../api/axios';
 
-const AuthContext = createContext();
+const AuthContext = createContext({
+    user: null,
+    loading: true,
+    login: async () => {},
+    logout: async () => {},
+    switchSite: async () => {},
+    siteChangeCounter: 0
+});
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -53,7 +60,7 @@ export const AuthProvider = ({ children }) => {
 
     const switchSite = useCallback(async (siteId) => {
         const formData = new FormData();
-        formData.append('site_id', siteId);
+        formData.append('site_id', siteId === null ? '' : siteId);
 
         const response = await api.post('/sites/change_site.php', formData);
         if (response.data.status) {
