@@ -60,7 +60,7 @@ function authRequired() {
 
 /* SITE ACCESS CHECK */
 function siteRequired() {
-    if (!isset($_SESSION['site_id'])) {
+    if (!isset($_SESSION['site_id']) && !in_array($_SESSION['role'], ['super_admin', 'admin'])) {
         jsonResponse(false, "Site access not allowed", null, 403);
     }
 }

@@ -2,15 +2,14 @@
 require_once "../config/db.php";
 
 /* CREATE ACCOUNT */
-function createAccount($db, $site_id, $name, $type, $user_id = null) {
+function createAccount($db, $name, $type, $user_id = null) {
     try {
         $stmt = $db->prepare("
-            INSERT INTO accounts (site_id, user_id, name, type)
-            VALUES (:site_id, :user_id, :name, :type)
+            INSERT INTO accounts (user_id, name, type)
+            VALUES (:user_id, :name, :type)
         ");
 
         $stmt->execute([
-            ":site_id" => $site_id,
             ":user_id" => $user_id,
             ":name"    => $name,
             ":type"    => $type
@@ -91,8 +90,8 @@ function deleteAccount($db, $id) {
     }
 }
 
-/* FETCH ACCOUNTS (SITE-WISE) */
-function getAccounts($db, $site_id, $type = null, $user_id = null) {
+/* FETCH ACCOUNTS */
+function getAccounts($db, $type = null, $user_id = null) {
     try {
         $sql = "
             SELECT 
@@ -109,10 +108,10 @@ function getAccounts($db, $site_id, $type = null, $user_id = null) {
                 ) AS balance
             FROM accounts a
             LEFT JOIN users u ON a.user_id = u.id
-            WHERE a.site_id = :site_id
+            WHERE 1=1
         ";
 
-        $params = [":site_id" => $site_id];
+        $params = [];
 
         if ($type) {
             $sql .= " AND a.type = :type";
@@ -170,10 +169,15 @@ function getAccountBalance($account_id, $db) {
 }
 
 /* FETCH ACCOUNT LIST (FOR SELECTION) */
-function getAccountList($db, $site_id) {
+function getAccountList($db) {
     try {
-        $stmt = $db->prepare("SELECT id, name, type FROM accounts WHERE site_id = :site_id ORDER BY name ASC");
-        $stmt->execute([":site_id" => $site_id]);
+        $sql = "SELECT id, name, type, user_id FROM accounts WHERE 1=1";
+        $params = [];
+        
+        $sql .= " ORDER BY name ASC";
+        
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
         return [
             "status" => true,
             "data"   => $stmt->fetchAll()
@@ -185,4 +189,3 @@ function getAccountList($db, $site_id) {
         ];
     }
 }
-

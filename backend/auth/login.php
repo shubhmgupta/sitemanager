@@ -31,7 +31,7 @@ $stmt = $db->prepare("
         u.role,
         s.site_name AS site_name
     FROM users u
-    JOIN sites s ON s.id = u.site_id
+    LEFT JOIN sites s ON s.id = u.site_id
     WHERE u.username = ?
     LIMIT 1
 ");

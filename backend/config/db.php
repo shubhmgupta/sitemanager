@@ -1,6 +1,6 @@
 <?php
 $DB_HOST = "127.0.0.1";
-$DB_NAME = "site_management";
+$DB_NAME = "site_management2";
 $DB_USER = "root";
 $DB_PASS = "";
 

@@ -53,10 +53,7 @@ switch ($action) {
 
     case "fetch":
         echo json_encode(
-            getUsers(
-                $db,
-                $_SESSION['site_id'] ?? null
-            )
+            getUsers($db)
         );
         break;
 

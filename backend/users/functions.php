@@ -4,6 +4,7 @@ require_once "../config/db.php";
 function createUser($db, $name, $username, $password, $site_id, $role = 'user') {
     try {
         $hash = password_hash($password, PASSWORD_BCRYPT);
+        $site_id = ($site_id === '') ? null : $site_id;
 
         $stmt = $db->prepare("
             INSERT INTO users (name, username, password, site_id, role)
@@ -32,6 +33,8 @@ function createUser($db, $name, $username, $password, $site_id, $role = 'user') 
 
 function updateUser($db, $id, $name, $username, $site_id, $role = 'user') {
     try {
+        $site_id = ($site_id === '') ? null : $site_id;
+
         $stmt = $db->prepare("
             UPDATE users 
             SET name = :name,
@@ -78,35 +81,16 @@ function deleteUser($db, $id) {
     }
 }
 
-function getUsers($db, $site_id = null) {
+function getUsers($db) {
     try {
         $sql = "
             SELECT 
-                u.id, u.name, u.username, u.role, u.site_id, s.site_name AS site_name,
-                (
-                    SELECT COALESCE(SUM(t.amount), 0)
-                    FROM transactions t
-                    JOIN accounts a ON t.to_account_id = a.id
-                    WHERE a.user_id = u.id AND a.type = 'user'
-                ) - (
-                    SELECT COALESCE(SUM(t.amount), 0)
-                    FROM transactions t
-                    JOIN accounts a ON t.from_account_id = a.id
-                    WHERE a.user_id = u.id AND a.type = 'user'
-                ) AS balance
+                u.id, u.name, u.username, u.role, u.site_id, s.site_name AS site_name
             FROM users u
             LEFT JOIN sites s ON u.site_id = s.id
         ";
 
         $params = [];
-        if ($site_id) {
-            $sql .= " WHERE u.site_id = :site_id";
-            $params[":site_id"] = $site_id;
-        }
-
-        // If not admin, maybe they shouldn't even reach here or only see themselves
-        // But the middleware handles authRequired. 
-        // Let's add role check here if needed.
 
         $sql .= " ORDER BY u.id DESC";
 

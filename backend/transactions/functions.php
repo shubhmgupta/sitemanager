@@ -2,7 +2,7 @@
 require_once __DIR__ . "/../config/db.php";
 
 /* CREATE TRANSACTION (DOUBLE ENTRY) */
-function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null, $bill_file = null) {
+function createTransaction($db, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $created_by = null, $bill_file = null, $transaction_date = null) {
 
     if ($from_account == $to_account) {
         return [
@@ -30,22 +30,42 @@ function createTransaction($db, $site_id, $from_account, $to_account, $amount, $
     try {
         $db->beginTransaction();
 
-        $stmt = $db->prepare("
-            INSERT INTO transactions 
-            (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by, bill_url)
-            VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by, :bill_url)
-        ");
+        if ($transaction_date) {
+            $stmt = $db->prepare("
+                INSERT INTO transactions 
+                (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by, bill_url, created_at)
+                VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by, :bill_url, :created_at)
+            ");
+            $params = [
+                ":site_id"    => $site_id,
+                ":from_acc"   => $from_account,
+                ":to_acc"     => $to_account,
+                ":amount"     => $amount,
+                ":pmode"      => $payment_mode_id,
+                ":narration"  => $narration,
+                ":created_by" => $created_by,
+                ":bill_url"   => $bill_url,
+                ":created_at" => $transaction_date . ' ' . date('H:i:s')
+            ];
+        } else {
+            $stmt = $db->prepare("
+                INSERT INTO transactions 
+                (site_id, from_account_id, to_account_id, amount, payment_mode_id, narration, created_by, bill_url)
+                VALUES (:site_id, :from_acc, :to_acc, :amount, :pmode, :narration, :created_by, :bill_url)
+            ");
+            $params = [
+                ":site_id"    => $site_id,
+                ":from_acc"   => $from_account,
+                ":to_acc"     => $to_account,
+                ":amount"     => $amount,
+                ":pmode"      => $payment_mode_id,
+                ":narration"  => $narration,
+                ":created_by" => $created_by,
+                ":bill_url"   => $bill_url
+            ];
+        }
 
-        $stmt->execute([
-            ":site_id"    => $site_id,
-            ":from_acc"   => $from_account,
-            ":to_acc"     => $to_account,
-            ":amount"     => $amount,
-            ":pmode"      => $payment_mode_id,
-            ":narration"  => $narration,
-            ":created_by" => $created_by,
-            ":bill_url"   => $bill_url
-        ]);
+        $stmt->execute($params);
 
         $db->commit();
 
@@ -94,7 +114,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
 
         $params = [];
 
-        if ($site_id) {
+        if ($site_id && $site_id !== 'all') {
             $sql .= " AND t.site_id = :site_id";
             $params[":site_id"] = $site_id;
         }
@@ -148,7 +168,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
     }
 }
 /* FETCH ALL TRANSACTIONS ACROSS ANY SITE (ADMIN GLOBAL VIEW) */
-function getAllAdminTransactions($db, $from_date = null, $to_date = null, $account_id = null) {
+function getAllAdminTransactions($db, $from_date = null, $to_date = null, $account_id = null, $site_id = null) {
     try {
         $sql = "
             SELECT 
@@ -186,6 +206,11 @@ function getAllAdminTransactions($db, $from_date = null, $to_date = null, $accou
         if ($to_date && $to_date !== '') {
             $sql .= " AND DATE(t.created_at) <= :to_date";
             $params[":to_date"] = $to_date;
+        }
+
+        if ($site_id && $site_id !== '' && $site_id !== 'all') {
+            $sql .= " AND t.site_id = :site_id";
+            $params[":site_id"] = $site_id;
         }
 
         if ($account_id !== null && $account_id !== '' && $account_id !== 'all') {

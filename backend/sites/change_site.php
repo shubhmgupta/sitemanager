@@ -12,6 +12,10 @@ if (!in_array($_SESSION['role'] ?? 'user', ['super_admin', 'admin'])) {
 
 $site_id = $_POST['site_id'] ?? null;
 
+if ($site_id === 'null' || $site_id === '') {
+    $site_id = null;
+}
+
 // If site_id is empty/null, it means "All Sites" (Admin only)
 if (!$site_id) {
     $_SESSION['site_id'] = null;
