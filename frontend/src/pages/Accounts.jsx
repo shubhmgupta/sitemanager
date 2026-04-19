@@ -450,7 +450,7 @@ const Accounts = () => {
                                                         </div>
                                                     </td>
                                                     <td className="px-5 py-4">
-                                                        <div className="flex items-center text-slate-600 text-sm font-medium max-w-[200px] truncate" title={item.narration}>
+                                                        <div className="text-slate-600 text-sm font-medium whitespace-normal" title={item.narration}>
                                                             {item.narration || 'Regular transfer'}
                                                         </div>
                                                     </td>
