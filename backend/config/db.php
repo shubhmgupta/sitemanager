@@ -4,6 +4,8 @@ $DB_NAME = "site_management2";
 $DB_USER = "root";
 $DB_PASS = "";
 
+date_default_timezone_set('Asia/Kolkata');
+
 try {
     $db = new PDO(
         "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
@@ -15,6 +17,7 @@ try {
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]
     );
+    $db->exec("SET time_zone = '+05:30'");
 } catch (PDOException $e) {
     header("Content-Type: application/json");
     echo json_encode([

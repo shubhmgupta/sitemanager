@@ -150,7 +150,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
             $params[":creator_role"] = $creator_role;
         }
 
-        $sql .= " ORDER BY t.created_at ASC, t.id ASC";
+        $sql .= " ORDER BY t.created_at DESC, t.id DESC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -304,7 +304,7 @@ function getAccountLedger($db, $site_id, $account_id, $from_date = null, $to_dat
             $params[":to_date"] = $to_date;
         }
 
-        $sql .= " ORDER BY t.created_at ASC, t.id ASC";
+        $sql .= " ORDER BY t.created_at DESC, t.id DESC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
