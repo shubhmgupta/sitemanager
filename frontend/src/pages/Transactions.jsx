@@ -421,10 +421,11 @@ const Transactions = () => {
                                 {(user?.role === 'admin' || user?.role === 'super_admin') && (
                                     <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
                                 )}
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Movement</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell">Mode</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Movement</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell whitespace-nowrap">Mode</th>
+                                <th className="px-5 py-3 text-xs font-bold text-rose-400 uppercase tracking-widest text-right whitespace-nowrap bg-rose-50/10">Debit (-)</th>
+                                <th className="px-5 py-3 text-xs font-bold text-emerald-400 uppercase tracking-widest text-right whitespace-nowrap bg-emerald-50/10">Credit (+)</th>
+                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Bill</th>
                                 <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
                                 {user?.role === 'super_admin' && (
                                     <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
@@ -434,69 +435,95 @@ const Transactions = () => {
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'super_admin' ? 8 : (user?.role === 'admin' ? 7 : 6)} className="px-5 py-10 text-center text-slate-400">
+                                    <td colSpan={user?.role === 'super_admin' ? 9 : (user?.role === 'admin' ? 8 : 7)} className="px-5 py-10 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Syncing Transactions...</span>
                                     </td>
                                 </tr>
                             ) : filteredTransactions.length === 0 ? (
                                 <tr>
-                                    <td colSpan={user?.role === 'super_admin' ? 8 : (user?.role === 'admin' ? 7 : 6)} className="px-5 py-10 text-center text-slate-400 text-sm">
+                                    <td colSpan={user?.role === 'super_admin' ? 9 : (user?.role === 'admin' ? 8 : 7)} className="px-5 py-10 text-center text-slate-400 text-sm">
                                         No transaction Transactions found.
                                     </td>
                                 </tr>
                             ) : (
-                                filteredTransactions.map((t) => (
+                                filteredTransactions.map((t) => {
+                                    const amt = parseFloat(t.amount || 0);
+                                    let contribution = 0;
+                                    if (selectedAccount) {
+                                        if (String(t.to_account_id) === String(selectedAccount)) contribution = amt;
+                                        else if (String(t.from_account_id) === String(selectedAccount)) contribution = -amt;
+                                    } else if (filterFromAccount && !filterToAccount) {
+                                        contribution = -amt;
+                                    } else if (filterToAccount && !filterFromAccount) {
+                                        contribution = amt;
+                                    } else if (filterFromAccount && filterToAccount) {
+                                        contribution = amt;
+                                    } else {
+                                        if (t.to_account_type === 'income') contribution = amt;
+                                        else if (t.from_account_type === 'expense') contribution = -amt;
+                                    }
+                                    
+                                    const isNeutral = contribution === 0;
+                                    const showDebit = contribution < 0 || isNeutral;
+                                    const showCredit = contribution > 0 || isNeutral;
+
+                                    return (
                                     <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-3 whitespace-nowrap">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
-                                                <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
                                         </td>
                                         {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                            <td className="px-5 py-3">
+                                            <td className="px-5 py-3 whitespace-nowrap">
                                                 <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
-                                                    {t.site_name || '-'}
+                                                    {t.site_name || 'ALL SITE'}
                                                 </span>
                                             </td>
                                         )}
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-3 whitespace-nowrap">
                                             <div className="flex items-center space-x-2.5">
                                                 <span className="text-xs font-bold px-2 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter shrink-0">{t.from_account}</span>
                                                 <ArrowRightLeft className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                                                 <span className="text-xs font-bold px-2 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter shrink-0">{t.to_account}</span>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 hidden md:table-cell">
+                                        <td className="px-5 py-3 hidden md:table-cell whitespace-nowrap">
                                             <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-tight">
                                                 {t.payment_mode}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
-                                            <span className={cn(
-                                                "font-black text-sm inline-flex items-center",
-                                                selectedAccount
-                                                    ? (String(t.to_account_id) === String(selectedAccount) ? "text-emerald-600" : "text-rose-600")
-                                                    : ((filterFromAccount && !filterToAccount) ? "text-rose-600" : 
-                                                       (filterToAccount && !filterFromAccount) ? "text-emerald-600" : 
-                                                       t.to_account_type === 'income' ? "text-emerald-600" :
-                                                       t.from_account_type === 'expense' ? "text-rose-600" :
-                                                       "text-indigo-600")
-                                            )}>
-                                                {(selectedAccount || (filterFromAccount && !filterToAccount) || (filterToAccount && !filterFromAccount)) && (
-                                                    <span className="mr-1">
-                                                        {selectedAccount 
-                                                            ? (String(t.to_account_id) === String(selectedAccount) ? '+' : '-')
-                                                            : (filterToAccount && !filterFromAccount ? '+' : '-')
-                                                        }
-                                                    </span>
-                                                )}
-                                                <IndianRupee className="w-3 h-3 mr-0.5" />
-                                                {parseFloat(t.amount).toLocaleString()}
-                                            </span>
+                                        <td className="px-5 py-3 text-right border-x border-slate-50 whitespace-nowrap">
+                                            {showDebit ? (
+                                                <span className={cn(
+                                                    "font-black text-sm inline-flex items-center text-rose-600",
+                                                    isNeutral && "text-slate-400"
+                                                )}>
+                                                    {!isNeutral && <span className="mr-0.5">-</span>}
+                                                    <IndianRupee className="w-3 h-3 mr-0.5" />
+                                                    {parseFloat(t.amount).toLocaleString()}
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-300">-</span>
+                                            )}
                                         </td>
-                                        <td className="px-5 py-3 text-center">
+                                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                                            {showCredit ? (
+                                                <span className={cn(
+                                                    "font-black text-sm inline-flex items-center text-emerald-600",
+                                                    isNeutral && "text-slate-400"
+                                                )}>
+                                                    {!isNeutral && <span className="mr-0.5">+</span>}
+                                                    <IndianRupee className="w-3 h-3 mr-0.5" />
+                                                    {parseFloat(t.amount).toLocaleString()}
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-300">-</span>
+                                            )}
+                                        </td>
+                                        <td className="px-5 py-3 text-center whitespace-nowrap">
                                             {t.bill_url ? (
                                                 <button
                                                     onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
@@ -515,7 +542,7 @@ const Transactions = () => {
                                             </div>
                                         </td>
                                         {user?.role === 'super_admin' && (
-                                            <td className="px-5 py-3 text-center">
+                                            <td className="px-5 py-3 text-center whitespace-nowrap">
                                                 <button
                                                     onClick={() => handleDelete(t.id)}
                                                     className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
@@ -526,47 +553,42 @@ const Transactions = () => {
                                             </td>
                                         )}
                                     </tr>
-                                ))
+                                )})
                             )}
                         </tbody>
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
                                 <td colSpan={(user?.role === 'admin' || user?.role === 'super_admin') ? 4 : 3} className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
-                                    <div className="flex items-center justify-end space-x-4">
-                                        {(totalIncome > 0 || totalExpense > 0) && (
-                                            <div className="flex items-center space-x-3 text-[10px] opacity-80 mr-4 border-r border-slate-700 pr-4">
-                                                {totalIncome > 0 && (
-                                                    <span className="text-emerald-400 flex items-center">
-                                                        <span className="mr-1">IN:</span>
-                                                        <span>+</span>
-                                                        <IndianRupee className="w-2.5 h-2.5" />
-                                                        {totalIncome.toLocaleString()}
-                                                    </span>
-                                                )}
-                                                {totalExpense > 0 && (
-                                                    <span className="text-rose-400 flex items-center">
-                                                        <span className="mr-1">OUT:</span>
-                                                        <span>-</span>
-                                                        <IndianRupee className="w-2.5 h-2.5" />
-                                                        {totalExpense.toLocaleString()}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        )}
-                                        <span>Net Movement:</span>
+                                    Total:
+                                </td>
+                                <td className="px-5 py-3 text-right bg-rose-500/10 border-x border-slate-700/50">
+                                    {totalExpense > 0 ? (
+                                    <span className="font-black text-sm text-rose-400 inline-flex items-center">
+                                        <span className="mr-0.5">-</span>
+                                        <IndianRupee className="w-3 h-3 mr-0.5" />
+                                        {totalExpense.toLocaleString()}
+                                    </span>
+                                    ) : <span className="text-slate-600">-</span>}
+                                </td>
+                                <td className="px-5 py-3 text-right bg-emerald-500/10 border-r border-slate-700/50">
+                                    {totalIncome > 0 ? (
+                                    <span className="font-black text-sm text-emerald-400 inline-flex items-center">
+                                        <span className="mr-0.5">+</span>
+                                        <IndianRupee className="w-3 h-3 mr-0.5" />
+                                        {totalIncome.toLocaleString()}
+                                    </span>
+                                    ) : <span className="text-slate-600">-</span>}
+                                </td>
+                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-3">
+                                    <div className="flex items-center justify-start space-x-2 ml-4">
+                                        <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Net:</span>
+                                        <span className={cn("font-black text-sm inline-flex items-center", netTotal < 0 ? "text-rose-400" : netTotal > 0 ? "text-emerald-400" : "text-white")}>
+                                            {netTotal > 0 ? '+' : (netTotal < 0 ? '-' : '')}
+                                            {netTotal !== 0 && <IndianRupee className="w-3 h-3 mr-0.5" />}
+                                            {netTotal === 0 ? "0" : Math.abs(netTotal).toLocaleString()}
+                                        </span>
                                     </div>
                                 </td>
-                                <td className="px-5 py-3 text-right">
-                                    <span className={cn(
-                                        "font-black text-sm inline-flex items-center",
-                                        netTotal < 0 ? "text-rose-400" : "text-white"
-                                    )}>
-                                        {netTotal > 0 ? '+' : (netTotal < 0 ? '-' : '')}
-                                        <IndianRupee className="w-3 h-3 mr-0.5" />
-                                        {Math.abs(netTotal).toLocaleString()}
-                                    </span>
-                                </td>
-                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-3"></td>
                             </tr>
                         </tfoot>
                     </table>

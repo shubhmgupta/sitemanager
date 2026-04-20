@@ -232,7 +232,7 @@ const AllTransactions = () => {
                                         <td className="px-5 py-3">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-slate-700 text-xs">{new Date(t.created_at).toLocaleDateString()}</span>
-                                                <span className="text-[10px] text-slate-400 font-bold uppercase">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
                                         </td>
                                         <td className="px-5 py-3">
