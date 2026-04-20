@@ -203,7 +203,7 @@ const Accounts = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="flex flex-col gap-3">
                 {loading ? (
                     <div className="col-span-full py-12 text-center text-slate-400">
                         <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-slate-900" />
@@ -217,55 +217,66 @@ const Accounts = () => {
                     filteredAccounts.map((account) => {
                         const typeInfo = accountTypes.find(t => t.value === account.type) || accountTypes[0];
                         return (
-                            <div key={account.id} className="bg-white p-5 rounded border border-slate-200 shadow-sm hover:border-slate-400 transition-colors group">
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className={`w-10 h-10 rounded ${typeInfo.bg} flex items-center justify-center ${typeInfo.color} border border-slate-100`}>
+                            <div key={account.id} className="bg-white p-4 rounded border border-slate-200 shadow-sm hover:border-slate-400 transition-colors group flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-center gap-4 flex-1">
+                                    <div className={`w-10 h-10 rounded flex-shrink-0 ${typeInfo.bg} flex items-center justify-center ${typeInfo.color} border border-slate-100`}>
                                         <typeInfo.icon className="w-5 h-5" />
                                     </div>
-                                    {user?.role === 'super_admin' && (
-                                        <div className="flex items-center space-x-1">
-                                            <button onClick={() => openModal(account)} className="p-2 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors">
-                                                <Edit2 className="w-4 h-4" />
-                                            </button>
-                                            <button onClick={() => handleDelete(account.id)} className="p-2 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <h3 className="text-lg font-bold text-slate-900 mb-1.5 truncate">{account.name}</h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        <span className={cn("text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-tighter", typeInfo.bg, typeInfo.color, "border-slate-100")}>
-                                            {typeInfo.label}
-                                        </span>
-                                        {account.user_name && (
-                                            <span className="text-xs text-slate-500 font-bold uppercase px-2 py-0.5 rounded bg-slate-50 border border-slate-100">
-                                                {account.user_name}
+                                    <div className="flex-1 min-w-[150px]">
+                                        <h3 className="text-sm font-bold text-slate-900 truncate" title={account.name}>{account.name}</h3>
+                                        <div className="flex gap-2 items-center mt-1">
+                                            <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-tighter", typeInfo.bg, typeInfo.color, "border-slate-100")}>
+                                                {typeInfo.label}
                                             </span>
-                                        )}
+                                            {account.user_name && (
+                                                <span className="text-[10px] text-slate-500 font-bold uppercase px-1.5 py-0.5 rounded bg-slate-50 border border-slate-100">
+                                                    {account.user_name}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-
-                                <div className="mt-5 pt-5 border-t border-slate-100 flex justify-between items-end">
-                                    <div>
-                                        <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Balance</p>
+                                    <div className="hidden sm:block flex-1 max-w-[150px] text-right md:text-left">
+                                        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Balance</p>
                                         <p className={cn(
-                                            "text-2xl font-black flex items-center",
+                                            "text-sm font-black flex items-center justify-end md:justify-start",
                                             parseFloat(account.balance || 0) >= 0 ? "text-emerald-600" : "text-rose-600"
                                         )}>
-                                            <IndianRupee className="w-4 h-4 mr-0.5" />
+                                            <IndianRupee className="w-3 h-3 mr-0.5" />
                                             {parseFloat(account.balance || 0).toLocaleString()}
                                         </p>
                                     </div>
-                                    <button
-                                        onClick={() => fetchLedger(account)}
-                                        className="flex items-center space-x-2 text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-900 hover:text-white px-3 py-2 rounded uppercase tracking-tighter transition-all"
-                                    >
-                                        <HistoryIcon className="w-4 h-4" />
-                                        <span>Ledger</span>
-                                    </button>
+                                </div>
+
+                                <div className="flex items-center justify-between md:justify-end gap-3 pt-3 md:pt-0 border-t border-slate-100 md:border-0">
+                                    <div className="sm:hidden">
+                                        <p className={cn(
+                                            "text-sm font-black flex items-center",
+                                            parseFloat(account.balance || 0) >= 0 ? "text-emerald-600" : "text-rose-600"
+                                        )}>
+                                            <IndianRupee className="w-3 h-3 mr-0.5" />
+                                            {parseFloat(account.balance || 0).toLocaleString()}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {user?.role === 'super_admin' && (
+                                            <div className="flex items-center border border-slate-100 rounded">
+                                                <button onClick={() => openModal(account)} className="p-1.5 hover:bg-slate-100 text-slate-400 hover:text-slate-900 transition-colors" title="Edit">
+                                                    <Edit2 className="w-4 h-4" />
+                                                </button>
+                                                <div className="w-[1px] h-4 bg-slate-100"></div>
+                                                <button onClick={() => handleDelete(account.id)} className="p-1.5 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors" title="Delete">
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        )}
+                                        <button
+                                            onClick={() => fetchLedger(account)}
+                                            className="flex items-center space-x-1.5 text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-900 hover:text-white px-3 py-1.5 rounded uppercase tracking-tighter transition-all"
+                                        >
+                                            <HistoryIcon className="w-4 h-4" />
+                                            <span>Ledger</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         );

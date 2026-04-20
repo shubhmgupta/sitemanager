@@ -450,7 +450,7 @@ const Transactions = () => {
                                     <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
                                         <td className="px-5 py-3">
                                             <div className="flex flex-col">
-                                                <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString()}</span>
+                                                <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
                                                 <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
                                         </td>
@@ -589,10 +589,9 @@ const Transactions = () => {
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-0.5">Select Origin Site</label>
                                     <Combobox
-                                        required
                                         value={formData.site_id}
                                         onChange={(val) => setFormData({ ...formData, site_id: val })}
-                                        options={sites.map(s => ({ value: s.id, label: s.site_name }))}
+                                        options={[{ value: '', label: '-- All Sites --' }, ...sites.map(s => ({ value: s.id, label: s.site_name }))]}
                                         placeholder="-- Choose Site --"
                                         className="w-full bg-slate-50/50"
                                     />
