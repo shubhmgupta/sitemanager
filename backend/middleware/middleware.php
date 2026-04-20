@@ -7,9 +7,8 @@ header("Content-Type: application/json");
 
 // Configure session cookie for cross-site usage (SameSite=None, Secure)
 // This is required when backend and frontend are on different domains
-/*
 $session_options = [
-    'lifetime' => 0,
+    'lifetime' => 86400 * 30, // 30 days
     'path' => '/',
     'domain' => '',
     'secure' => true, // Required for SameSite=None
@@ -17,26 +16,26 @@ $session_options = [
     'samesite' => 'None'
 ];
 
-// If not on HTTPS (development), Secure must be false, but then SameSite cannot be None
-if (!(isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')) {
+// If not on HTTPS (development), Secure should be false, and SameSite Lax
+// However, if frontend is localhost and backend is HTTPS remote, Secure must be true.
+if (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off') {
+    // If backend is on plain HTTP (e.g., local dev environment), secure=true and samesite=None will fail.
     $session_options['secure'] = false;
     $session_options['samesite'] = 'Lax';
 }
 
-// session_set_cookie_params() with array is supported in PHP 7.3.0+
 if (PHP_VERSION_ID >= 70300) {
     session_set_cookie_params($session_options);
 } else {
-    // Fallback for older PHP versions (does not support SameSite)
+    // Fallback for older PHP versions (does not support SameSite in array)
     session_set_cookie_params(
         $session_options['lifetime'],
-        $session_options['path'],
+        $session_options['path'] . '; samesite=' . $session_options['samesite'],
         $session_options['domain'],
         $session_options['secure'],
         $session_options['httponly']
     );
 }
-*/
 
 session_start();
 
