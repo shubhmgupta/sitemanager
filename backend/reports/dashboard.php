@@ -73,7 +73,7 @@ try {
     // Chart Data (Transactions count & amount over time)
     // Today's Transactions (Grouped by Site)
     $stmtToday = $db->prepare("
-        SELECT IFNULL(s.site_name, 'Unknown Site') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
+        SELECT IFNULL(s.site_name, 'ALL SITE') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
         FROM transactions t
         LEFT JOIN sites s ON t.site_id = s.id
         WHERE $transWhereSite AND DATE(t.created_at) = CURDATE()
@@ -85,7 +85,7 @@ try {
 
     // Weekly Transactions (Last 7 Days)
     $stmtWeekly = $db->prepare("
-        SELECT IFNULL(s.site_name, 'Unknown Site') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
+        SELECT IFNULL(s.site_name, 'ALL SITE') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
         FROM transactions t
         LEFT JOIN sites s ON t.site_id = s.id
         WHERE $transWhereSite AND t.created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
@@ -97,7 +97,7 @@ try {
 
     // Monthly Transactions (Last 30 Days)
     $stmtMonthly = $db->prepare("
-        SELECT IFNULL(s.site_name, 'Unknown Site') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
+        SELECT IFNULL(s.site_name, 'ALL SITE') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
         FROM transactions t
         LEFT JOIN sites s ON t.site_id = s.id
         WHERE $transWhereSite AND t.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
@@ -109,7 +109,7 @@ try {
 
     // All Time Transactions (Grouped by Site)
     $stmtAllTime = $db->prepare("
-        SELECT IFNULL(s.site_name, 'Unknown Site') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
+        SELECT IFNULL(s.site_name, 'ALL SITE') as label, COUNT(t.id) as count, SUM(t.amount) as total_amount
         FROM transactions t
         LEFT JOIN sites s ON t.site_id = s.id
         WHERE $transWhereSite
