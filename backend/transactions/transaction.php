@@ -34,6 +34,27 @@ switch ($action) {
         );
         break;
 
+    case "update":
+        $site_id = (isset($_POST['site_id']) && $_POST['site_id'] !== '') 
+                    ? $_POST['site_id'] 
+                    : $_SESSION['site_id'];
+                    
+        echo json_encode(
+            updateTransaction(
+                $db,
+                $_POST['id'],
+                $site_id,
+                $_POST['from_account_id'] ?? '',
+                $_POST['to_account_id'] ?? '',
+                $_POST['amount'] ?? 0,
+                $_POST['payment_mode_id'] ?? '',
+                $_POST['narration'] ?? null,
+                $_FILES['bill'] ?? null,
+                $_POST['transaction_date'] ?? null
+            )
+        );
+        break;
+
     case "fetch":
         // siteRequired();
         

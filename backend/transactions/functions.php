@@ -89,6 +89,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
         $sql = "
             SELECT 
                 t.id,
+                t.site_id,
                 t.amount,
                 t.narration,
                 t.bill_url,
@@ -100,6 +101,7 @@ function getTransactions($db, $site_id, $from_date = null, $to_date = null, $acc
                 pm.name AS payment_mode,
                 t.from_account_id,
                 t.to_account_id,
+                t.payment_mode_id,
                 s.site_name,
                 u.name AS created_by_name,
                 u.role AS created_by_role
@@ -173,6 +175,7 @@ function getAllAdminTransactions($db, $from_date = null, $to_date = null, $accou
         $sql = "
             SELECT 
                 t.id,
+                t.site_id,
                 t.amount,
                 t.narration,
                 t.bill_url,
@@ -184,6 +187,7 @@ function getAllAdminTransactions($db, $from_date = null, $to_date = null, $accou
                 pm.name AS payment_mode,
                 t.from_account_id,
                 t.to_account_id,
+                t.payment_mode_id,
                 s.site_name,
                 u.name AS created_by_name,
                 u.role AS created_by_role
@@ -364,6 +368,84 @@ function deleteTransaction($db, $id) {
         return [
             "status"  => false,
             "message" => "Failed to delete transaction"
+        ];
+    }
+}
+
+/* UPDATE TRANSACTION */
+function updateTransaction($db, $id, $site_id, $from_account, $to_account, $amount, $payment_mode_id, $narration = null, $bill_file = null, $transaction_date = null) {
+    if ($from_account == $to_account) {
+        return [
+            "status" => false,
+            "message" => "From and To accounts cannot be same"
+        ];
+    }
+
+    $bill_url_update = "";
+    $bill_url = null;
+    if ($bill_file && $bill_file['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = '../uploads/bills/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
+        }
+
+        $extension = pathinfo($bill_file['name'], PATHINFO_EXTENSION);
+        $filename = uniqid('bill_') . '.' . $extension;
+        $targetPath = $uploadDir . $filename;
+
+        if (move_uploaded_file($bill_file['tmp_name'], $targetPath)) {
+            $bill_url = 'uploads/bills/' . $filename;
+            $bill_url_update = ", bill_url = :bill_url";
+        }
+    }
+
+    try {
+        $db->beginTransaction();
+
+        $sql = "UPDATE transactions SET
+                site_id = :site_id,
+                from_account_id = :from_acc,
+                to_account_id = :to_acc,
+                amount = :amount,
+                payment_mode_id = :pmode,
+                narration = :narration" . $bill_url_update;
+
+        $params = [
+            ":id"         => $id,
+            ":site_id"    => $site_id,
+            ":from_acc"   => $from_account,
+            ":to_acc"     => $to_account,
+            ":amount"     => $amount,
+            ":pmode"      => $payment_mode_id,
+            ":narration"  => $narration
+        ];
+
+        if ($transaction_date) {
+            $sql .= ", created_at = :created_at";
+            $params[":created_at"] = $transaction_date . ' ' . date('H:i:s');
+        }
+
+        if ($bill_url) {
+            $params[":bill_url"] = $bill_url;
+        }
+
+        $sql .= " WHERE id = :id";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+
+        $db->commit();
+
+        return [
+            "status"  => true,
+            "message" => "Transaction updated successfully"
+        ];
+
+    } catch (PDOException $e) {
+        $db->rollBack();
+        return [
+            "status"  => false,
+            "message" => "Failed to update transaction: " . $e->getMessage()
         ];
     }
 }
