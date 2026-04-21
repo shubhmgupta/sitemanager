@@ -192,13 +192,13 @@ const AllTransactions = () => {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/30">
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Site & Admin</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Date</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Movement</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Site & Admin</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Date</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Movement</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Bill</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
@@ -218,7 +218,7 @@ const AllTransactions = () => {
                             ) : (
                                 filteredTransactions.map((t) => (
                                     <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-1.5">
                                             <div className="flex items-center space-x-2">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
@@ -229,20 +229,26 @@ const AllTransactions = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-1.5">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-slate-700 text-xs">{new Date(t.created_at).toLocaleDateString()}</span>
                                                 <span className="text-[10px] text-slate-400 font-bold uppercase">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3">
-                                            <div className="flex items-center justify-center space-x-2 text-[10px] font-bold">
-                                                <span className="px-1.5 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase">{t.from_account}</span>
-                                                <ArrowRightLeft className="w-3 h-3 text-slate-300" />
-                                                <span className="px-1.5 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase">{t.to_account}</span>
+                                        <td className="px-5 py-1.5">
+                                            <div className="flex items-center justify-center space-x-2.5 text-[10px] font-bold">
+                                                <div className="flex flex-col items-end">
+                                                    <span className="text-[8px] text-slate-400 uppercase tracking-widest mb-0.5">Debit (-)</span>
+                                                    <span className="px-1.5 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter max-w-[120px] truncate" title={t.from_account}>{t.from_account}</span>
+                                                </div>
+                                                <ArrowRightLeft className="w-3 h-3 text-slate-300 mt-2.5" />
+                                                <div className="flex flex-col items-start">
+                                                    <span className="text-[8px] text-slate-400 uppercase tracking-widest mb-0.5">Credit (+)</span>
+                                                    <span className="px-1.5 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter max-w-[120px] truncate" title={t.to_account}>{t.to_account}</span>
+                                                </div>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 text-right">
+                                        <td className="px-5 py-1.5 text-right">
                                             <span className={cn(
                                                 "font-black text-sm inline-flex items-center",
                                                 t.to_account_type === 'income' ? "text-emerald-600" :
@@ -253,7 +259,7 @@ const AllTransactions = () => {
                                                 {parseFloat(t.amount).toLocaleString()}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-3 text-center">
+                                        <td className="px-5 py-1.5 text-center">
                                             {t.bill_url ? (
                                                 <button
                                                     onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
@@ -266,12 +272,12 @@ const AllTransactions = () => {
                                                 <span className="text-slate-300">-</span>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-1.5">
                                             <div className="text-slate-500 text-xs italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 text-center">
+                                        <td className="px-5 py-1.5 text-center">
                                             <button
                                                 onClick={() => handleDelete(t.id)}
                                                 className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
@@ -286,14 +292,14 @@ const AllTransactions = () => {
                         </tbody>
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
-                                <td colSpan="3" className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">Total Aggregate Volume:</td>
-                                <td className="px-5 py-3 text-right">
+                                <td colSpan="3" className="px-5 py-1.5 text-xs font-bold uppercase tracking-widest text-right">Total Aggregate Volume:</td>
+                                <td className="px-5 py-1.5 text-right">
                                     <span className="font-black text-white text-sm inline-flex items-center">
                                         <IndianRupee className="w-3 h-3 mr-0.5" />
                                         {totalVolume.toLocaleString()}
                                     </span>
                                 </td>
-                                <td colSpan="3" className="px-5 py-3 text-center text-xs font-bold uppercase opacity-50">Global Audit</td>
+                                <td colSpan="3" className="px-5 py-1.5 text-center text-xs font-bold uppercase opacity-50">Global Audit</td>
                             </tr>
                         </tfoot>
                     </table>

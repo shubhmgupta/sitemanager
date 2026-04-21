@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2 } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2, Edit } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -17,6 +17,8 @@ const Transactions = () => {
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingId, setEditingId] = useState(null);
 
     // Filters
     const [selectedSite, setSelectedSite] = useState('all');
@@ -192,7 +194,10 @@ const Transactions = () => {
         setSubmitting(true);
         try {
             const fd = new FormData();
-            fd.append('action', 'create');
+            fd.append('action', isEditing ? 'update' : 'create');
+            if (isEditing) {
+                fd.append('id', editingId);
+            }
             if (formData.site_id) {
                 fd.append('site_id', formData.site_id);
             }
@@ -212,21 +217,40 @@ const Transactions = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             if (res.data.status) {
-                toast.success(res.data.message || 'Transaction posted successfully');
+                toast.success(res.data.message || `Transaction ${isEditing ? 'updated' : 'posted'} successfully`);
                 fetchInitialData();
                 closeModal();
             } else {
-                toast.error(res.data.message || 'Failed to post transaction');
+                toast.error(res.data.message || `Failed to ${isEditing ? 'update' : 'post'} transaction`);
             }
         } catch (err) {
             console.error(err);
-            toast.error("An error occurred while posting transaction");
+            toast.error(`An error occurred while ${isEditing ? 'updating' : 'posting'} transaction`);
         } finally {
             setSubmitting(false);
         }
     };
 
+    const openEditModal = (t) => {
+        setIsEditing(true);
+        setEditingId(t.id);
+        const [datePart] = t.created_at.split(' ');
+        setFormData({
+            site_id: t.site_id || '',
+            from_account_id: t.from_account_id || '',
+            to_account_id: t.to_account_id || '',
+            amount: t.amount || '',
+            payment_mode_id: t.payment_mode_id || '',
+            narration: t.narration || '',
+            transaction_date: datePart,
+            bill: null
+        });
+        setIsModalOpen(true);
+    };
+
     const openModal = () => {
+        setIsEditing(false);
+        setEditingId(null);
         setFormData({
             from_account_id: userAccounts.length === 1 ? userAccounts[0].id : '',
             to_account_id: '',
@@ -241,6 +265,8 @@ const Transactions = () => {
 
     const closeModal = () => {
         setIsModalOpen(false);
+        setIsEditing(false);
+        setEditingId(null);
     };
 
     const filteredTransactions = transactions.filter(t =>
@@ -417,18 +443,18 @@ const Transactions = () => {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/30">
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>
                                 {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
+                                    <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
                                 )}
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Movement</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell whitespace-nowrap">Mode</th>
-                                <th className="px-5 py-3 text-xs font-bold text-rose-400 uppercase tracking-widest text-right whitespace-nowrap bg-rose-50/10">Debit (-)</th>
-                                <th className="px-5 py-3 text-xs font-bold text-emerald-400 uppercase tracking-widest text-right whitespace-nowrap bg-emerald-50/10">Credit (+)</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Bill</th>
-                                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Movement</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell whitespace-nowrap">Mode</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-rose-400 uppercase tracking-widest text-right whitespace-nowrap bg-rose-50/10">Debit (-)</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-emerald-400 uppercase tracking-widest text-right whitespace-nowrap bg-emerald-50/10">Credit (+)</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Bill</th>
+                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
                                 {user?.role === 'super_admin' && (
-                                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
+                                    <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
                                 )}
                             </tr>
                         </thead>
@@ -470,32 +496,38 @@ const Transactions = () => {
 
                                     return (
                                     <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="px-5 py-3 whitespace-nowrap">
+                                        <td className="px-5 py-1.5 whitespace-nowrap">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
                                                 <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
                                         </td>
                                         {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                            <td className="px-5 py-3 whitespace-nowrap">
+                                            <td className="px-5 py-1.5 whitespace-nowrap">
                                                 <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
                                                     {t.site_name || 'ALL SITE'}
                                                 </span>
                                             </td>
                                         )}
-                                        <td className="px-5 py-3 whitespace-nowrap">
+                                        <td className="px-5 py-1.5 whitespace-nowrap">
                                             <div className="flex items-center space-x-2.5">
-                                                <span className="text-xs font-bold px-2 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter shrink-0">{t.from_account}</span>
-                                                <ArrowRightLeft className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                                                <span className="text-xs font-bold px-2 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter shrink-0">{t.to_account}</span>
+                                                    <div className="flex flex-col items-end">
+                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Debit (-)</span>
+                                                        <span className="text-xs font-bold px-2 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter shrink-0">{t.from_account}</span>
+                                                    </div>
+                                                    <ArrowRightLeft className="w-3.5 h-3.5 text-slate-300 shrink-0 mt-3" />
+                                                    <div className="flex flex-col items-start">
+                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Credit (+)</span>
+                                                        <span className="text-xs font-bold px-2 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter shrink-0">{t.to_account}</span>
+                                                    </div>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-3 hidden md:table-cell whitespace-nowrap">
+                                        <td className="px-5 py-1.5 hidden md:table-cell whitespace-nowrap">
                                             <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-tight">
                                                 {t.payment_mode}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-3 text-right border-x border-slate-50 whitespace-nowrap">
+                                        <td className="px-5 py-1.5 text-right border-x border-slate-50 whitespace-nowrap">
                                             {showDebit ? (
                                                 <span className={cn(
                                                     "font-black text-sm inline-flex items-center text-rose-600",
@@ -509,7 +541,7 @@ const Transactions = () => {
                                                 <span className="text-slate-300">-</span>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                                        <td className="px-5 py-1.5 text-right whitespace-nowrap">
                                             {showCredit ? (
                                                 <span className={cn(
                                                     "font-black text-sm inline-flex items-center text-emerald-600",
@@ -523,7 +555,7 @@ const Transactions = () => {
                                                 <span className="text-slate-300">-</span>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3 text-center whitespace-nowrap">
+                                        <td className="px-5 py-1.5 text-center whitespace-nowrap">
                                             {t.bill_url ? (
                                                 <button
                                                     onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
@@ -536,13 +568,20 @@ const Transactions = () => {
                                                 <span className="text-slate-300">-</span>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3">
+                                        <td className="px-5 py-1.5">
                                             <div className="text-slate-500 text-sm font-medium italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
                                                 {t.narration || '-'}
                                             </div>
                                         </td>
                                         {user?.role === 'super_admin' && (
-                                            <td className="px-5 py-3 text-center whitespace-nowrap">
+                                            <td className="px-5 py-1.5 text-center whitespace-nowrap space-x-1">
+                                                <button
+                                                    onClick={() => openEditModal(t)}
+                                                    className="p-1.5 hover:bg-blue-50 rounded text-slate-400 hover:text-blue-600 transition-colors"
+                                                    title="Edit Transaction"
+                                                >
+                                                    <Edit className="w-4 h-4" />
+                                                </button>
                                                 <button
                                                     onClick={() => handleDelete(t.id)}
                                                     className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
@@ -558,10 +597,10 @@ const Transactions = () => {
                         </tbody>
                         <tfoot className="bg-slate-900 text-white">
                             <tr>
-                                <td colSpan={(user?.role === 'admin' || user?.role === 'super_admin') ? 4 : 3} className="px-5 py-3 text-xs font-bold uppercase tracking-widest text-right">
+                                <td colSpan={(user?.role === 'admin' || user?.role === 'super_admin') ? 4 : 3} className="px-5 py-1.5 text-xs font-bold uppercase tracking-widest text-right">
                                     Total:
                                 </td>
-                                <td className="px-5 py-3 text-right bg-rose-500/10 border-x border-slate-700/50">
+                                <td className="px-5 py-1.5 text-right bg-rose-500/10 border-x border-slate-700/50">
                                     {totalExpense > 0 ? (
                                     <span className="font-black text-sm text-rose-400 inline-flex items-center">
                                         <span className="mr-0.5">-</span>
@@ -570,7 +609,7 @@ const Transactions = () => {
                                     </span>
                                     ) : <span className="text-slate-600">-</span>}
                                 </td>
-                                <td className="px-5 py-3 text-right bg-emerald-500/10 border-r border-slate-700/50">
+                                <td className="px-5 py-1.5 text-right bg-emerald-500/10 border-r border-slate-700/50">
                                     {totalIncome > 0 ? (
                                     <span className="font-black text-sm text-emerald-400 inline-flex items-center">
                                         <span className="mr-0.5">+</span>
@@ -579,7 +618,7 @@ const Transactions = () => {
                                     </span>
                                     ) : <span className="text-slate-600">-</span>}
                                 </td>
-                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-3">
+                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-1.5">
                                     <div className="flex items-center justify-start space-x-2 ml-4">
                                         <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Net:</span>
                                         <span className={cn("font-black text-sm inline-flex items-center", netTotal < 0 ? "text-rose-400" : netTotal > 0 ? "text-emerald-400" : "text-white")}>
@@ -600,7 +639,9 @@ const Transactions = () => {
                     <div className="absolute inset-0 bg-slate-900/10 backdrop-blur-[1px]" onClick={closeModal} />
                     <div className="relative bg-white rounded border border-slate-200 shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-150">
                         <div className="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest">New Movement Log</h3>
+                            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest">
+                                {isEditing ? 'Edit Movement Log' : 'New Movement Log'}
+                            </h3>
                             <button onClick={closeModal} className="p-1 hover:bg-slate-200 rounded transition-colors">
                                 <X className="w-5 h-5 text-slate-400" />
                             </button>
@@ -746,7 +787,7 @@ const Transactions = () => {
                                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                                         <>
                                             <ArrowRightLeft className="w-4 h-4" />
-                                            <span>Post Entry</span>
+                                            <span>{isEditing ? 'Save Changes' : 'Post Entry'}</span>
                                         </>
                                     )}
                                 </button>
