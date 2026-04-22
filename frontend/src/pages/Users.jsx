@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, User, Mail, Shield, Loader2, X, MapPin, IndianRupee } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, User, Mail, Shield, Loader2, X, MapPin, IndianRupee, Eye, EyeOff } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -15,6 +15,7 @@ const Users = () => {
     const [editingUser, setEditingUser] = useState(null);
     const [formData, setFormData] = useState({ name: '', username: '', password: '', site_id: '', role: 'user' });
     const [submitting, setSubmitting] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     if (!['super_admin', 'admin'].includes(user?.role)) {
         return (
@@ -106,6 +107,7 @@ const Users = () => {
             setEditingUser(null);
             setFormData({ name: '', username: '', password: '', site_id: '', role: 'user' });
         }
+        setShowPassword(false);
         setIsModalOpen(true);
     };
 
@@ -114,6 +116,32 @@ const Users = () => {
         setEditingUser(null);
         setFormData({ name: '', username: '', password: '', site_id: '', role: 'user' });
     };
+
+    useEffect(() => {
+        if (!editingUser && formData.name) {
+            const trimmed = formData.name.trim();
+            if (trimmed) {
+                const pass = `${trimmed.replace(/\s+/g, '')}123`;
+                setFormData(prev => ({ ...prev, password: pass }));
+                
+                const timer = setTimeout(async () => {
+                    try {
+                        const res = await api.post('/users/users.php', new URLSearchParams({
+                            action: 'generate_username',
+                            name: trimmed
+                        }));
+                        if (res.data.status && res.data.username) {
+                            setFormData(prev => ({ ...prev, username: res.data.username }));
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }, 500);
+
+                return () => clearTimeout(timer);
+            }
+        }
+    }, [formData.name, editingUser]);
 
     const filteredUsers = users.filter(u =>
         u.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -281,14 +309,23 @@ const Users = () => {
                                 {!editingUser && (
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Password</label>
-                                        <input
-                                            type="password"
-                                            required
-                                            value={formData.password}
-                                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all"
-                                            placeholder="••••••••"
-                                        />
+                                        <div className="relative">
+                                            <input
+                                                type={showPassword ? 'text' : 'password'}
+                                                required
+                                                value={formData.password}
+                                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                                className="w-full px-3 py-2 pr-10 bg-slate-50 border border-slate-200 rounded text-sm outline-none focus:border-slate-900 transition-all"
+                                                placeholder="••••••••"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(!showPassword)}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                                            >
+                                                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                            </button>
+                                        </div>
                                     </div>
                                 )}
                             </div>

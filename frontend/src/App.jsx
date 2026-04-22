@@ -11,6 +11,8 @@ import Accounts from './pages/Accounts';
 import PaymentModes from './pages/PaymentModes';
 import Transactions from './pages/Transactions';
 import AllTransactions from './pages/AllTransactions';
+import Attendances from './pages/Attendances';
+import AttendanceRegister from './pages/AttendanceRegister';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -74,6 +76,22 @@ function App() {
             <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
               <Layout>
                 <AllTransactions />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/attendances" element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <Layout>
+                <Attendances />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/attendance-register" element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <Layout>
+                <AttendanceRegister />
               </Layout>
             </ProtectedRoute>
           } />

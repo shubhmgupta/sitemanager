@@ -11,6 +11,8 @@ import {
     LogOut,
     Menu,
     X,
+    ListChecks,
+    CalendarDays,
     History as HistoryIcon // Renamed History import to HistoryIcon
 } from 'lucide-react';
 import { useEffect } from 'react';
@@ -71,6 +73,8 @@ const Layout = ({ children }) => {
         { name: 'Transactions', icon: ArrowRightLeft, path: '/transactions' },
         { name: 'Accounts', icon: Wallet, path: '/accounts'},
         { name: 'Modes', icon: CreditCard, path: '/payment-modes', roles: ['super_admin', 'admin'] },
+        { name: 'Attendances', icon: ListChecks, path: '/attendances', roles: ['super_admin', 'admin'] },
+        { name: 'Register', icon: CalendarDays, path: '/attendance-register', roles: ['super_admin', 'admin'] },
     ];
 
     const filteredNavItems = navItems.filter(item => !item.roles || item.roles.includes(user?.role));
