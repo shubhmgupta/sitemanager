@@ -57,6 +57,15 @@ switch ($action) {
         );
         break;
 
+    case "generate_username":
+        echo json_encode(
+            generateUniqueUsername(
+                $db,
+                $_POST['name'] ?? ''
+            )
+        );
+        break;
+
     default:
         echo json_encode([
             "status"  => false,

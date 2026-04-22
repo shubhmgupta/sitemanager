@@ -108,3 +108,37 @@ function getUsers($db) {
         ];
     }
 }
+
+function generateUniqueUsername($db, $name) {
+    try {
+        $baseUsername = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $name));
+        $username = $baseUsername;
+        
+        if (empty($baseUsername)) {
+            return ["status" => true, "username" => ""];
+        }
+
+        $counter = 1;
+        while (true) {
+            $stmt = $db->prepare("SELECT COUNT(*) FROM users WHERE username = :username");
+            $stmt->execute([":username" => $username]);
+            $count = $stmt->fetchColumn();
+
+            if ($count == 0) {
+                break;
+            }
+            $username = $baseUsername . $counter;
+            $counter++;
+        }
+
+        return [
+            "status"   => true,
+            "username" => $username
+        ];
+    } catch (PDOException $e) {
+        return [
+            "status"  => false,
+            "message" => "Database error checking username"
+        ];
+    }
+}
