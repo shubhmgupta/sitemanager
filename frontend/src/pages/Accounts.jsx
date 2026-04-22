@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History as HistoryIcon, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw, FileText } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Wallet, Landmark, CreditCard, TrendingUp, TrendingDown, User, Loader2, X, AlertCircle, IndianRupee, History as HistoryIcon, ArrowDownLeft, ArrowUpRight, Filter, RotateCcw, FileText, Download } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
@@ -416,6 +416,41 @@ const Accounts = () => {
                                     className="p-2 bg-white border border-slate-200 text-slate-400 rounded hover:bg-slate-50"
                                 >
                                     <RotateCcw className="w-4 h-4" />
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        if (itemsWithBalance.length === 0) {
+                                            toast.error("No ledger items to export");
+                                            return;
+                                        }
+                                        const headers = ['Date', 'Narration', 'Debit', 'Credit', 'Balance'];
+                                        let csvContent = headers.join(',') + '\n';
+                                        
+                                        displayItems.forEach(item => {
+                                            const dt = new Date(item.created_at).toLocaleString();
+                                            const narration = item.narration ? item.narration.replace(/"/g, '""') : '';
+                                            const d= item.entry_type === 'debit' ? parseFloat(item.amount).toFixed(2) : '0.00';
+                                            const c= item.entry_type === 'credit' ? parseFloat(item.amount).toFixed(2) : '0.00';
+                                            const b= item.running_balance.toFixed(2);
+                                            
+                                            const row = [`"${dt}"`, `"${narration}"`, d, c, b];
+                                            csvContent += row.join(',') + '\n';
+                                        });
+                                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                                        const link = document.createElement('a');
+                                        const url = URL.createObjectURL(blob);
+                                        link.setAttribute('href', url);
+                                        link.setAttribute('download', `Ledger_${selectedAccount?.name.replace(/\s+/g, '_')}.csv`);
+                                        link.style.visibility = 'hidden';
+                                        document.body.appendChild(link);
+                                        link.click();
+                                        document.body.removeChild(link);
+                                    }}
+                                    className="px-3 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors flex items-center gap-2 text-xs font-bold uppercase"
+                                    title="Export to Excel (CSV)"
+                                >
+                                    <Download className="w-4 h-4" />
+                                    CSV
                                 </button>
                                 <div className="w-px h-5 bg-slate-200 mx-1 hidden md:block" />
                                 <button onClick={() => setIsLedgerModalOpen(false)} className="p-1 hover:bg-slate-200 rounded transition-colors text-slate-400">

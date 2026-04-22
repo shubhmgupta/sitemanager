@@ -1,5 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
-import { Loader2, Search, CalendarDays, MapPin } from 'lucide-react';
+import { Loader2, Search, CalendarDays, MapPin, Download } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -116,6 +116,51 @@ const AttendanceRegister = () => {
         return acc;
     }, {});
     
+    const exportToCSV = () => {
+        if (filteredUsers.length === 0) {
+            toast.error("No data to export");
+            return;
+        }
+
+        // Prepare CSV Header
+        const headers = ['Employee Name', 'Username', 'Site'];
+        daysArray.forEach(day => headers.push(day.toString()));
+        
+        let csvContent = headers.join(',') + '\n';
+        
+        // Prepare CSV Rows
+        Object.entries(groupedUsers).forEach(([siteName, siteUsers]) => {
+            siteUsers.forEach(u => {
+                const row = [
+                    `"${u.name}"`, 
+                    `"${u.username}"`, 
+                    `"${siteName}"`
+                ];
+                
+                daysArray.forEach(day => {
+                    const st = u.attendance[day];
+                    let val = '-';
+                    if (st === 'present') val = 'P';
+                    if (st === 'absent') val = 'A';
+                    if (st === 'leave') val = 'L';
+                    row.push(val);
+                });
+                
+                csvContent += row.join(',') + '\n';
+            });
+        });
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `Attendance_Register_${monthYear}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     // Status visual map
     const VisualStatus = ({ status }) => {
         if (!status) return <span className="text-slate-300">-</span>;
@@ -127,9 +172,19 @@ const AttendanceRegister = () => {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-slate-900 leading-tight">Monthly Register</h1>
-                <p className="text-sm text-slate-500">View traditional attendance register across all dates</p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900 leading-tight">Monthly Register</h1>
+                    <p className="text-sm text-slate-500">View traditional attendance register across all dates</p>
+                </div>
+                <button
+                    onClick={exportToCSV}
+                    disabled={loading || filteredUsers.length === 0}
+                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <Download className="w-4 h-4" />
+                    Export CSV
+                </button>
             </div>
 
             <div className="bg-white rounded border border-slate-200 shadow-sm p-4 flex flex-wrap gap-4 items-end">

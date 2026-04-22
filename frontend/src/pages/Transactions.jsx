@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2, Edit } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2, Edit, Download } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -435,6 +435,55 @@ const Transactions = () => {
                                 title="Reset filters"
                             >
                                 <RotateCcw className="w-4 h-4" />
+                            </button>
+                            <button
+                                onClick={() => {
+                                    if (filteredTransactions.length === 0) {
+                                        toast.error("No transactions to export");
+                                        return;
+                                    }
+                                    
+                                    const headers = ['ID', 'Date', 'Amount', 'Site', 'From Account', 'To Account', 'Payment Mode', 'Narration'];
+                                    
+                                    let csvContent = headers.join(',') + '\n';
+                                    
+                                    filteredTransactions.forEach(t => {
+                                        const siteName = t.site_name ? t.site_name.replace(/"/g, '""') : '';
+                                        const fromAcc = t.from_account ? t.from_account.replace(/"/g, '""') : '';
+                                        const toAcc = t.to_account ? t.to_account.replace(/"/g, '""') : '';
+                                        const paymentMode = t.payment_mode ? t.payment_mode.replace(/"/g, '""') : '';
+                                        const narration = t.narration ? t.narration.replace(/"/g, '""') : '';
+                                        const amt = t.amount || '0.00';
+                                        const dt = t.created_at ? new Date(t.created_at).toLocaleString() : '';
+                                        
+                                        const row = [
+                                            t.id,
+                                            `"${dt}"`,
+                                            amt,
+                                            `"${siteName}"`,
+                                            `"${fromAcc}"`,
+                                            `"${toAcc}"`,
+                                            `"${paymentMode}"`,
+                                            `"${narration}"`
+                                        ];
+                                        csvContent += row.join(',') + '\n';
+                                    });
+                                    
+                                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                                    const link = document.createElement('a');
+                                    const url = URL.createObjectURL(blob);
+                                    link.setAttribute('href', url);
+                                    link.setAttribute('download', `Transactions_Export.csv`);
+                                    link.style.visibility = 'hidden';
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                }}
+                                className="px-3 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors flex items-center gap-2 text-xs font-bold uppercase ml-auto"
+                                title="Export to Excel (CSV)"
+                            >
+                                <Download className="w-4 h-4" />
+                                Export CSV
                             </button>
                         </div>
                 </div>
