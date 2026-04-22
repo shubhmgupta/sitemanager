@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2, Edit, Download } from 'lucide-react';
+import { Plus, History as HistoryIcon, ArrowRightLeft, Search, Wallet, Landmark, CreditCard, Loader2, X, Calendar, MessageSquare, IndianRupee, Filter, RotateCcw, FileText, Camera, ImageIcon, Image as ImageIcon2, Trash2, Edit, Download, Columns } from 'lucide-react';
 import api from '../api/axios';
 import { cn } from '../utils/cn';
 import { toast } from 'react-hot-toast';
@@ -38,7 +38,55 @@ const Transactions = () => {
         transaction_date: '',
         bill: null
     });
+    // Columns visibility state
+    const [showColumnsMenu, setShowColumnsMenu] = useState(false);
+    const [visibleColumns, setVisibleColumns] = useState({
+        datetime: true,
+        site: true,
+        movement: true,
+        mode: false,
+        debit: true,
+        credit: true,
+        bill: false,
+        narration: true,
+        action: true
+    });
+    const columnsMenuRef = useRef(null);
+    const columnOptions = [
+        { key: 'datetime', label: 'Date & Time' },
+        { key: 'site', label: 'Site (Admin)' },
+        { key: 'movement', label: 'Movement' },
+        { key: 'mode', label: 'Mode' },
+        { key: 'debit', label: 'Debit (-)' },
+        { key: 'credit', label: 'Credit (+)' },
+        { key: 'bill', label: 'Bill' },
+        { key: 'narration', label: 'Narration' },
+        { key: 'action', label: 'Action' }
+    ];
+    
+    const toggleColumn = (col) => {
+        setVisibleColumns(prev => ({ ...prev, [col]: !prev[col] }));
+    };
+
     const [lightboxImage, setLightboxImage] = useState(null);
+
+    useEffect(() => {
+        if (!showColumnsMenu) return;
+
+        const handleOutsideClick = (event) => {
+            if (columnsMenuRef.current && !columnsMenuRef.current.contains(event.target)) {
+                setShowColumnsMenu(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('touchstart', handleOutsideClick);
+
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('touchstart', handleOutsideClick);
+        };
+    }, [showColumnsMenu]);
 
     // Prevent flickering/double fetch
     const lastFetchParams = useRef({ siteId: null, selectedSite: 'all', accId: null, fDate: '', tDate: '', filterFrom: '', filterTo: '' });
@@ -424,7 +472,7 @@ const Transactions = () => {
                             </div>
                             <button
                                 onClick={handleApplyFilters}
-                                className="p-2 bg-slate-900 text-white rounded hover:bg-black transition-colors"
+                                className="p-2 bg-slate-900 text-white border-t-2 border-slate-700 rounded hover:bg-black transition-colors"
                                 title="Apply filters"
                             >
                                 <Filter className="w-4 h-4" />
@@ -436,6 +484,67 @@ const Transactions = () => {
                             >
                                 <RotateCcw className="w-4 h-4" />
                             </button>
+
+                            <div ref={columnsMenuRef} className="relative ml-auto">
+                                <button
+                                    onClick={() => setShowColumnsMenu(!showColumnsMenu)}
+                                    className="p-2 bg-white border border-slate-200 text-slate-500 rounded hover:bg-slate-50 transition-colors flex items-center gap-2 text-xs font-bold"
+                                    title="Toggle Columns"
+                                >
+                                    <Columns className="w-4 h-4" />
+                                    <span className="hidden sm:inline">Columns</span>
+                                </button>
+                                {showColumnsMenu && (
+                                    <>
+                                        <div className="hidden sm:block absolute right-0 mt-2 w-56 max-h-80 overflow-y-auto overscroll-contain bg-white rounded border border-slate-200 shadow-xl z-30 py-2 animate-in fade-in slide-in-from-top-2">
+                                            <div className="px-3 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
+                                                Visible Columns
+                                            </div>
+                                            {columnOptions.map(({ key, label }) => (
+                                                <label key={key} className="flex items-center px-4 py-2 hover:bg-slate-50 cursor-pointer text-sm font-medium text-slate-700">
+                                                    <input 
+                                                        type="checkbox" 
+                                                        checked={visibleColumns[key]}
+                                                        onChange={() => toggleColumn(key)}
+                                                        className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                                                    />
+                                                    {label}
+                                                </label>
+                                            ))}
+                                        </div>
+
+                                        <div className="sm:hidden fixed inset-0 z-40">
+                                            <div className="absolute inset-0 bg-black/25" onClick={() => setShowColumnsMenu(false)}></div>
+                                            <div className="absolute inset-x-3 top-16 bottom-3 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden flex flex-col">
+                                                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Visible Columns</span>
+                                                    <button
+                                                        onClick={() => setShowColumnsMenu(false)}
+                                                        className="p-1.5 rounded hover:bg-slate-100 text-slate-500"
+                                                        aria-label="Close columns menu"
+                                                    >
+                                                        <X className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                                <div className="flex-1 overflow-y-auto overscroll-contain py-1">
+                                                    {columnOptions.map(({ key, label }) => (
+                                                        <label key={key} className="flex items-center px-4 py-3 border-b border-slate-100 last:border-b-0 cursor-pointer text-sm font-medium text-slate-700">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={visibleColumns[key]}
+                                                                onChange={() => toggleColumn(key)}
+                                                                className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                                                            />
+                                                            {label}
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
                             <button
                                 onClick={() => {
                                     if (filteredTransactions.length === 0) {
@@ -489,21 +598,21 @@ const Transactions = () => {
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse border border-slate-200">
                         <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/30">
-                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>
-                                {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                    <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
+                                {visibleColumns.datetime && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Date & Time</th>}
+                                {visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') && (
+                                    <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Site</th>
                                 )}
-                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Movement</th>
-                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell whitespace-nowrap">Mode</th>
-                                <th className="px-5 py-1.5 text-xs font-bold text-rose-400 uppercase tracking-widest text-right whitespace-nowrap bg-rose-50/10">Debit (-)</th>
-                                <th className="px-5 py-1.5 text-xs font-bold text-emerald-400 uppercase tracking-widest text-right whitespace-nowrap bg-emerald-50/10">Credit (+)</th>
-                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Bill</th>
-                                <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>
-                                {user?.role === 'super_admin' && (
-                                    <th className="px-5 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
+                                {visibleColumns.movement && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Movement</th>}
+                                {visibleColumns.mode && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:table-cell whitespace-nowrap">Mode</th>}
+                                {visibleColumns.debit && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-rose-400 uppercase tracking-widest text-right whitespace-nowrap bg-rose-50/10">Debit (-)</th>}
+                                {visibleColumns.credit && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-emerald-400 uppercase tracking-widest text-right whitespace-nowrap bg-emerald-50/10">Credit (+)</th>}
+                                {visibleColumns.bill && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest text-center whitespace-nowrap">Bill</th>}
+                                {visibleColumns.narration && <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest">Narration</th>}
+                                {visibleColumns.action && user?.role === 'super_admin' && (
+                                    <th className="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Action</th>
                                 )}
                             </tr>
                         </thead>
@@ -544,21 +653,21 @@ const Transactions = () => {
                                     const showCredit = contribution > 0 || isNeutral;
 
                                     return (
-                                    <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="px-5 py-1.5 whitespace-nowrap">
+                                    <tr key={t.id} className="hover:bg-slate-100 even:bg-gray-200 transition-colors">
+                                        {visibleColumns.datetime && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
                                             <div className="flex flex-col">
                                                 <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
                                                 <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </div>
-                                        </td>
-                                        {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                            <td className="px-5 py-1.5 whitespace-nowrap">
+                                        </td>}
+                                        {visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') && (
+                                            <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
                                                 <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
                                                     {t.site_name || 'ALL SITE'}
                                                 </span>
                                             </td>
                                         )}
-                                        <td className="px-5 py-1.5 whitespace-nowrap">
+                                        {visibleColumns.movement && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
                                             <div className="flex items-center space-x-2.5">
                                                     <div className="flex flex-col items-end">
                                                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Debit (-)</span>
@@ -570,13 +679,13 @@ const Transactions = () => {
                                                         <span className="text-xs font-bold px-2 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter shrink-0">{t.to_account}</span>
                                                     </div>
                                             </div>
-                                        </td>
-                                        <td className="px-5 py-1.5 hidden md:table-cell whitespace-nowrap">
+                                        </td>}
+                                        {visibleColumns.mode && <td className="px-2 py-1.5 border border-slate-200 hidden md:table-cell whitespace-nowrap">
                                             <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-tight">
                                                 {t.payment_mode}
                                             </span>
-                                        </td>
-                                        <td className="px-5 py-1.5 text-right border-x border-slate-50 whitespace-nowrap">
+                                        </td>}
+                                        {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right  whitespace-nowrap">
                                             {showDebit ? (
                                                 <span className={cn(
                                                     "font-black text-sm inline-flex items-center text-rose-600",
@@ -589,8 +698,8 @@ const Transactions = () => {
                                             ) : (
                                                 <span className="text-slate-300">-</span>
                                             )}
-                                        </td>
-                                        <td className="px-5 py-1.5 text-right whitespace-nowrap">
+                                        </td>}
+                                        {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">
                                             {showCredit ? (
                                                 <span className={cn(
                                                     "font-black text-sm inline-flex items-center text-emerald-600",
@@ -603,8 +712,8 @@ const Transactions = () => {
                                             ) : (
                                                 <span className="text-slate-300">-</span>
                                             )}
-                                        </td>
-                                        <td className="px-5 py-1.5 text-center whitespace-nowrap">
+                                        </td>}
+                                        {visibleColumns.bill && <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap">
                                             {t.bill_url ? (
                                                 <button
                                                     onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
@@ -616,14 +725,14 @@ const Transactions = () => {
                                             ) : (
                                                 <span className="text-slate-300">-</span>
                                             )}
-                                        </td>
-                                        <td className="px-5 py-1.5">
+                                        </td>}
+                                        {visibleColumns.narration && <td className="px-2 py-1.5 border border-slate-200">
                                             <div className="text-slate-500 text-sm font-medium italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
                                                 {t.narration || '-'}
                                             </div>
-                                        </td>
-                                        {user?.role === 'super_admin' && (
-                                            <td className="px-5 py-1.5 text-center whitespace-nowrap space-x-1">
+                                        </td>}
+                                        {visibleColumns.action && user?.role === 'super_admin' && (
+                                            <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap space-x-1">
                                                 <button
                                                     onClick={() => openEditModal(t)}
                                                     className="p-1.5 hover:bg-blue-50 rounded text-slate-400 hover:text-blue-600 transition-colors"
@@ -644,12 +753,17 @@ const Transactions = () => {
                                 )})
                             )}
                         </tbody>
-                        <tfoot className="bg-slate-900 text-white">
+                        <tfoot className="bg-slate-900 text-white border-t-2 border-slate-700">
                             <tr>
-                                <td colSpan={(user?.role === 'admin' || user?.role === 'super_admin') ? 4 : 3} className="px-5 py-1.5 text-xs font-bold uppercase tracking-widest text-right">
+                                <td colSpan={
+                                    (visibleColumns.datetime ? 1 : 0) + 
+                                    (visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') ? 1 : 0) + 
+                                    (visibleColumns.movement ? 1 : 0) + 
+                                    (visibleColumns.mode ? 1 : 0)
+                                } className="px-2 py-1.5 border border-slate-200 text-xs font-bold uppercase tracking-widest text-right">
                                     Total:
                                 </td>
-                                <td className="px-5 py-1.5 text-right bg-rose-500/10 border-x border-slate-700/50">
+                                {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right bg-rose-500/10 border-x border-slate-700/50">
                                     {totalExpense > 0 ? (
                                     <span className="font-black text-sm text-rose-400 inline-flex items-center">
                                         <span className="mr-0.5">-</span>
@@ -657,8 +771,8 @@ const Transactions = () => {
                                         {totalExpense.toLocaleString()}
                                     </span>
                                     ) : <span className="text-slate-600">-</span>}
-                                </td>
-                                <td className="px-5 py-1.5 text-right bg-emerald-500/10 border-r border-slate-700/50">
+                                </td>}
+                                {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right bg-emerald-500/10 border-r border-slate-700/50">
                                     {totalIncome > 0 ? (
                                     <span className="font-black text-sm text-emerald-400 inline-flex items-center">
                                         <span className="mr-0.5">+</span>
@@ -666,8 +780,12 @@ const Transactions = () => {
                                         {totalIncome.toLocaleString()}
                                     </span>
                                     ) : <span className="text-slate-600">-</span>}
-                                </td>
-                                <td colSpan={user?.role === 'super_admin' ? 3 : 2} className="px-5 py-1.5">
+                                </td>}
+                                <td colSpan={
+                                    (visibleColumns.bill ? 1 : 0) + 
+                                    (visibleColumns.narration ? 1 : 0) + 
+                                    (visibleColumns.action && user?.role === 'super_admin' ? 1 : 0)
+                                } className="px-2 py-1.5 border border-slate-200">
                                     <div className="flex items-center justify-start space-x-2 ml-4">
                                         <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Net:</span>
                                         <span className={cn("font-black text-sm inline-flex items-center", netTotal < 0 ? "text-rose-400" : netTotal > 0 ? "text-emerald-400" : "text-white")}>
@@ -831,7 +949,7 @@ const Transactions = () => {
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="flex-1 px-4 py-2.5 bg-slate-900 text-white font-bold rounded text-xs uppercase hover:bg-black transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                                    className="flex-1 px-4 py-2.5 bg-slate-900 text-white border-t-2 border-slate-700 font-bold rounded text-xs uppercase hover:bg-black transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
                                 >
                                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                                         <>

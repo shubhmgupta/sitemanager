@@ -115,6 +115,10 @@ const AttendanceRegister = () => {
         acc[siteName].push(current_user);
         return acc;
     }, {});
+
+    const getAttendanceCount = (attendance) => {
+        return Object.values(attendance || {}).filter(status => status === 'present').length;
+    };
     
     const exportToCSV = () => {
         if (filteredUsers.length === 0) {
@@ -252,7 +256,7 @@ const AttendanceRegister = () => {
                                     Employee Profile
                                 </th>
                                 {daysArray.map(day => (
-                                    <th key={day} className="sticky top-0 z-40 bg-slate-50 px-0 w-10 min-w-[40px] text-center border-b border-slate-200 border-r border-slate-100 last:border-r-0">
+                                    <th key={day} className="sticky top-0 z-40 bg-slate-50 px-0 w-10 min-w-[40px] text-center border-b border-slate-200 border-r border-slate-100">
                                         <div className="flex flex-col items-center justify-center py-2">
                                             <span className="text-[10px] text-slate-400 font-bold leading-none mb-1">
                                                 {new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'short' }).charAt(0)}
@@ -261,19 +265,22 @@ const AttendanceRegister = () => {
                                         </div>
                                     </th>
                                 ))}
+                                <th className="sticky top-0 z-40 bg-slate-100 px-3 py-3 min-w-[72px] text-center border-b border-l border-slate-200">
+                                    <span className="text-xs font-bold text-slate-700 uppercase tracking-widest">Total</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 relative z-0">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={daysInMonth + 1} className="px-5 py-20 text-center text-slate-400">
+                                    <td colSpan={daysInMonth + 2} className="px-5 py-20 text-center text-slate-400">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-900" />
                                         <span className="text-xs font-medium uppercase tracking-tighter">Loading register...</span>
                                     </td>
                                 </tr>
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan={daysInMonth + 1} className="px-5 py-12 text-center text-slate-400 text-sm">
+                                    <td colSpan={daysInMonth + 2} className="px-5 py-12 text-center text-slate-400 text-sm">
                                         No employee attendance logs found.
                                     </td>
                                 </tr>
@@ -289,7 +296,7 @@ const AttendanceRegister = () => {
                                                         <span className="ml-auto text-slate-400 text-[10px] font-medium hidden sm:inline-block">({siteUsers.length} logs)</span>
                                                     </div>
                                                 </td>
-                                                <td colSpan={daysInMonth} className="bg-slate-100/40"></td>
+                                                <td colSpan={daysInMonth + 1} className="bg-slate-100/40"></td>
                                             </tr>
                                         )}
                                         {siteUsers.map((u) => (
@@ -303,10 +310,15 @@ const AttendanceRegister = () => {
                                                     </div>
                                                 </td>
                                                 {daysArray.map(day => (
-                                                    <td key={day} className="px-0 py-0 border-r border-slate-100 last:border-r-0 h-12 w-10 text-center align-middle hover:bg-slate-100/50 transition-colors">
+                                                    <td key={day} className="px-0 py-0 border-r border-slate-100 h-12 w-10 text-center align-middle hover:bg-slate-100/50 transition-colors">
                                                         <VisualStatus status={u.attendance[day]} />
                                                     </td>
                                                 ))}
+                                                <td className="px-3 py-2 text-center border-l border-slate-200 bg-slate-50/70">
+                                                    <span className="inline-flex items-center justify-center min-w-8 h-7 px-2 rounded-md bg-slate-900 text-white text-xs font-bold">
+                                                        {getAttendanceCount(u.attendance)}
+                                                    </span>
+                                                </td>
                                             </tr>
                                         ))}
                                     </Fragment>
