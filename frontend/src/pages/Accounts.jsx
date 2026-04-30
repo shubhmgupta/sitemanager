@@ -491,7 +491,7 @@ const Accounts = () => {
                                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
                                                     <td className="px-5 py-4">
                                                         <div className="flex flex-col">
-                                                            <span className="font-bold text-slate-800 text-sm leading-tight">{new Date(item.created_at).toLocaleDateString()}</span>
+                                                            <span className="font-bold text-slate-800 text-sm leading-tight">{new Date(item.created_at).toLocaleDateString('en-GB')}</span>
                                                             <span className="text-xs text-slate-400 font-bold uppercase tracking-tight">{new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                                         </div>
                                                     </td>
