@@ -55,7 +55,7 @@ const Attendances = () => {
                 // Map the response to have a default status if none is present
                 const loadedUsers = res.data.data.map(u => ({
                     ...u,
-                    status: u.status || 'absent'
+                    status: u.status
                 }));
                 setUsers(loadedUsers);
             } else {
