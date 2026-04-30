@@ -425,14 +425,14 @@ const Accounts = () => {
                                         }
                                         const headers = ['Date', 'Narration', 'Debit', 'Credit', 'Balance'];
                                         let csvContent = headers.join(',') + '\n';
-                                        
+
                                         displayItems.forEach(item => {
                                             const dt = new Date(item.created_at).toLocaleString();
                                             const narration = item.narration ? item.narration.replace(/"/g, '""') : '';
-                                            const d= item.entry_type === 'debit' ? parseFloat(item.amount).toFixed(2) : '0.00';
-                                            const c= item.entry_type === 'credit' ? parseFloat(item.amount).toFixed(2) : '0.00';
-                                            const b= item.running_balance.toFixed(2);
-                                            
+                                            const d = item.entry_type === 'debit' ? parseFloat(item.amount).toFixed(2) : '0.00';
+                                            const c = item.entry_type === 'credit' ? parseFloat(item.amount).toFixed(2) : '0.00';
+                                            const b = item.running_balance.toFixed(2);
+
                                             const row = [`"${dt}"`, `"${narration}"`, d, c, b];
                                             csvContent += row.join(',') + '\n';
                                         });
@@ -503,7 +503,7 @@ const Accounts = () => {
                                                     <td className="px-5 py-4 text-center">
                                                         {item.bill_url ? (
                                                             <button
-                                                                onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${item.bill_url}`)}
+                                                                onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL}/${item.bill_url}`)}
                                                                 className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
                                                                 title="View Bill"
                                                             >
