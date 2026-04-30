@@ -650,7 +650,7 @@ const Transactions = () => {
 
                                     const isNeutral = contribution === 0;
                                     const showDebit = contribution < 0 || isNeutral;
-                                    const showCredit = contribution > 0 || isNeutral;
+                                    const showCredit = contribution > 0;
 
                                     return (
                                         <tr key={t.id} className="hover:bg-slate-100 even:bg-gray-200 transition-colors">
@@ -687,11 +687,8 @@ const Transactions = () => {
                                             </td>}
                                             {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right  whitespace-nowrap">
                                                 {showDebit ? (
-                                                    <span className={cn(
-                                                        "font-black text-sm inline-flex items-center text-rose-600",
-                                                        isNeutral && "text-slate-400"
-                                                    )}>
-                                                        {!isNeutral && <span className="mr-0.5">-</span>}
+                                                    <span className="font-black text-sm inline-flex items-center text-rose-600">
+                                                        <span className="mr-0.5">-</span>
                                                         <IndianRupee className="w-3 h-3 mr-0.5" />
                                                         {parseFloat(t.amount).toLocaleString()}
                                                     </span>
@@ -701,11 +698,8 @@ const Transactions = () => {
                                             </td>}
                                             {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">
                                                 {showCredit ? (
-                                                    <span className={cn(
-                                                        "font-black text-sm inline-flex items-center text-emerald-600",
-                                                        isNeutral && "text-slate-400"
-                                                    )}>
-                                                        {!isNeutral && <span className="mr-0.5">+</span>}
+                                                    <span className="font-black text-sm inline-flex items-center text-emerald-600">
+                                                        <span className="mr-0.5">+</span>
                                                         <IndianRupee className="w-3 h-3 mr-0.5" />
                                                         {parseFloat(t.amount).toLocaleString()}
                                                     </span>
