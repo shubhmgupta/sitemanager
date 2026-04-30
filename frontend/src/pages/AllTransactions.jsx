@@ -28,7 +28,7 @@ const AllTransactions = () => {
                 if (siteRes.data.status) {
                     setSites(siteRes.data.data);
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error(e);
             }
         };
@@ -84,7 +84,7 @@ const AllTransactions = () => {
             const formData = new FormData();
             formData.append('action', 'delete');
             formData.append('id', id);
-            
+
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success("Transaction deleted from global registry");
@@ -185,11 +185,11 @@ const AllTransactions = () => {
                                         toast.error("No global transactions to export");
                                         return;
                                     }
-                                    
+
                                     const headers = ['ID', 'Date', 'Amount', 'Site', 'Admin', 'From Account', 'To Account', 'Payment Mode', 'Narration'];
-                                    
+
                                     let csvContent = headers.join(',') + '\n';
-                                    
+
                                     filteredTransactions.forEach(t => {
                                         const siteName = t.site_name ? t.site_name.replace(/"/g, '""') : '';
                                         const fromAcc = t.from_account ? t.from_account.replace(/"/g, '""') : '';
@@ -199,7 +199,7 @@ const AllTransactions = () => {
                                         const createdBy = t.created_by_name ? t.created_by_name.replace(/"/g, '""') : '';
                                         const amt = t.amount || '0.00';
                                         const dt = t.created_at ? new Date(t.created_at).toLocaleString() : '';
-                                        
+
                                         const row = [
                                             t.id,
                                             `"${dt}"`,
@@ -213,7 +213,7 @@ const AllTransactions = () => {
                                         ];
                                         csvContent += row.join(',') + '\n';
                                     });
-                                    
+
                                     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                                     const link = document.createElement('a');
                                     const url = URL.createObjectURL(blob);
@@ -313,7 +313,7 @@ const AllTransactions = () => {
                                         <td className="px-5 py-1.5 text-center">
                                             {t.bill_url ? (
                                                 <button
-                                                    onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
+                                                    onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL}/${t.bill_url}`)}
                                                     className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
                                                     title="View Bill"
                                                 >

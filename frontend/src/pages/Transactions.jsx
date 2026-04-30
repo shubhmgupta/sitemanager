@@ -63,7 +63,7 @@ const Transactions = () => {
         { key: 'narration', label: 'Narration' },
         { key: 'action', label: 'Action' }
     ];
-    
+
     const toggleColumn = (col) => {
         setVisibleColumns(prev => ({ ...prev, [col]: !prev[col] }));
     };
@@ -161,7 +161,7 @@ const Transactions = () => {
                 api.post('/accounts/accounts.php', allAccParams),
                 api.post('/transactions/transaction.php', new URLSearchParams({ action: 'fetch_modes' }))
             ];
-            
+
             // We no longer need separate user fetch because we want to display ALL accounts in the FROM dropdown
             // regardless of user role, as per requirement "display all the accounts in the from in the transaction of that site"
 
@@ -170,13 +170,13 @@ const Transactions = () => {
             const accRes = results[1];
             const allAccRes = results[2];
             const modesRes = results[3];
-            
+
             if (transRes.data && transRes.data.status) setTransactions(transRes.data.data);
-            
+
             if (allAccRes.data && allAccRes.data.status) {
                 const accounts = allAccRes.data.data;
                 setAllAccounts(accounts);
-                
+
                 let visibleAccounts = [];
                 // Filter accounts for the logged-in user (if not admin)
                 if (['super_admin', 'admin'].includes(user?.role)) {
@@ -219,7 +219,7 @@ const Transactions = () => {
             const formData = new FormData();
             formData.append('action', 'delete');
             formData.append('id', id);
-            
+
             const res = await api.post('/transactions/transaction.php', formData);
             if (res.data.status) {
                 toast.success(res.data.message || "Transaction deleted");
@@ -232,7 +232,7 @@ const Transactions = () => {
             toast.error("An error occurred while deleting");
         }
     };
-            
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (formData.from_account_id === formData.to_account_id) {
@@ -346,17 +346,17 @@ const Transactions = () => {
         }
         // 3. Default / Mixed View
         else if (filterFromAccount && filterToAccount) {
-             contribution = amt; // Volume
+            contribution = amt; // Volume
         } else {
             // Overview Logic
             if (t.to_account_type === 'income') contribution = amt;
             else if (t.from_account_type === 'expense') contribution = -amt;
         }
-        
+
         if (contribution > 0) acc.totalIncome += contribution;
         if (contribution < 0) acc.totalExpense += Math.abs(contribution);
         acc.netTotal += contribution;
-        
+
         return acc;
     }, { totalIncome: 0, totalExpense: 0, netTotal: 0 });
 
@@ -379,222 +379,222 @@ const Transactions = () => {
             <div className="bg-white rounded border border-slate-200 shadow-sm overflow-hidden text-slate-900">
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col gap-4">
                     <div className="relative w-full md:w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Find record..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded text-sm outline-none focus:border-slate-400 transition-colors"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-2 w-full">
+                        {(user?.role === 'admin' || user?.role === 'super_admin') && (
+                            <div className="flex flex-col gap-1">
+                                <span className="text-xs font-bold text-slate-400 uppercase">Site</span>
+                                <select
+                                    value={selectedSite}
+                                    onChange={(e) => setSelectedSite(e.target.value)}
+                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                                >
+                                    <option value="all">All Sites</option>
+                                    {sites.map(site => (
+                                        <option key={site.id} value={site.id}>
+                                            {site.site_name || site.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
+                            <select
+                                value={selectedAccount}
+                                onChange={(e) => setSelectedAccount(e.target.value)}
+                                className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                            >
+                                <option value="">Select Account</option>
+                                {userAccounts.map(account => (
+                                    <option key={account.id} value={account.id}>
+                                        {account.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-bold text-slate-400 uppercase">From</span>
+                            <select
+                                value={filterFromAccount}
+                                onChange={(e) => setFilterFromAccount(e.target.value)}
+                                className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                            >
+                                <option value="">Select Account</option>
+                                {userAccounts.map(account => (
+                                    <option key={account.id} value={account.id}>
+                                        {account.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-bold text-slate-400 uppercase">To</span>
+                            <select
+                                value={filterToAccount}
+                                onChange={(e) => setFilterToAccount(e.target.value)}
+                                className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
+                            >
+                                <option value="">Select Account</option>
+                                {allAccounts.map(account => (
+                                    <option key={account.id} value={account.id}>
+                                        {account.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-bold text-slate-400 uppercase">From</span>
                             <input
-                                type="text"
-                                placeholder="Find record..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded text-sm outline-none focus:border-slate-400 transition-colors"
+                                type="date"
+                                value={fromDate}
+                                onChange={(e) => setFromDate(e.target.value)}
+                                className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
                             />
                         </div>
-
-                        <div className="flex flex-wrap items-end gap-2 w-full">
-                            {(user?.role === 'admin' || user?.role === 'super_admin') && (
-                                <div className="flex flex-col gap-1">
-                                    <span className="text-xs font-bold text-slate-400 uppercase">Site</span>
-                                    <select
-                                        value={selectedSite}
-                                        onChange={(e) => setSelectedSite(e.target.value)}
-                                        className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
-                                    >
-                                        <option value="all">All Sites</option>
-                                        {sites.map(site => (
-                                            <option key={site.id} value={site.id}>
-                                                {site.site_name || site.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-bold text-slate-400 uppercase">Account</span>
-                                <select
-                                    value={selectedAccount}
-                                    onChange={(e) => setSelectedAccount(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
-                                >
-                                    <option value="">Select Account</option>
-                                    {userAccounts.map(account => (
-                                        <option key={account.id} value={account.id}>
-                                            {account.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-bold text-slate-400 uppercase">From</span>
-                                <select
-                                    value={filterFromAccount}
-                                    onChange={(e) => setFilterFromAccount(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
-                                >
-                                    <option value="">Select Account</option>
-                                    {userAccounts.map(account => (
-                                        <option key={account.id} value={account.id}>
-                                            {account.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-bold text-slate-400 uppercase">To</span>
-                                <select
-                                    value={filterToAccount}
-                                    onChange={(e) => setFilterToAccount(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400 font-bold text-slate-700"
-                                >
-                                    <option value="">Select Account</option>
-                                    {allAccounts.map(account => (
-                                        <option key={account.id} value={account.id}>
-                                            {account.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-bold text-slate-400 uppercase">From</span>
-                                <input
-                                    type="date"
-                                    value={fromDate}
-                                    onChange={(e) => setFromDate(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-bold text-slate-400 uppercase">To</span>
-                                <input
-                                    type="date"
-                                    value={toDate}
-                                    onChange={(e) => setToDate(e.target.value)}
-                                    className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
-                                />
-                            </div>
-                            <button
-                                onClick={handleApplyFilters}
-                                className="p-2 bg-slate-900 text-white border-t-2 border-slate-700 rounded hover:bg-black transition-colors"
-                                title="Apply filters"
-                            >
-                                <Filter className="w-4 h-4" />
-                            </button>
-                            <button
-                                onClick={handleResetFilters}
-                                className="p-2 bg-slate-100 text-slate-500 border border-slate-200 rounded hover:bg-slate-200 transition-colors"
-                                title="Reset filters"
-                            >
-                                <RotateCcw className="w-4 h-4" />
-                            </button>
-
-                            <div ref={columnsMenuRef} className="relative ml-auto">
-                                <button
-                                    onClick={() => setShowColumnsMenu(!showColumnsMenu)}
-                                    className="p-2 bg-white border border-slate-200 text-slate-500 rounded hover:bg-slate-50 transition-colors flex items-center gap-2 text-xs font-bold"
-                                    title="Toggle Columns"
-                                >
-                                    <Columns className="w-4 h-4" />
-                                    <span className="hidden sm:inline">Columns</span>
-                                </button>
-                                {showColumnsMenu && (
-                                    <>
-                                        <div className="hidden sm:block absolute right-0 mt-2 w-56 max-h-80 overflow-y-auto overscroll-contain bg-white rounded border border-slate-200 shadow-xl z-30 py-2 animate-in fade-in slide-in-from-top-2">
-                                            <div className="px-3 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
-                                                Visible Columns
-                                            </div>
-                                            {columnOptions.map(({ key, label }) => (
-                                                <label key={key} className="flex items-center px-4 py-2 hover:bg-slate-50 cursor-pointer text-sm font-medium text-slate-700">
-                                                    <input 
-                                                        type="checkbox" 
-                                                        checked={visibleColumns[key]}
-                                                        onChange={() => toggleColumn(key)}
-                                                        className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                                                    />
-                                                    {label}
-                                                </label>
-                                            ))}
-                                        </div>
-
-                                        <div className="sm:hidden fixed inset-0 z-40">
-                                            <div className="absolute inset-0 bg-black/25" onClick={() => setShowColumnsMenu(false)}></div>
-                                            <div className="absolute inset-x-3 top-16 bottom-3 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden flex flex-col">
-                                                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Visible Columns</span>
-                                                    <button
-                                                        onClick={() => setShowColumnsMenu(false)}
-                                                        className="p-1.5 rounded hover:bg-slate-100 text-slate-500"
-                                                        aria-label="Close columns menu"
-                                                    >
-                                                        <X className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                                <div className="flex-1 overflow-y-auto overscroll-contain py-1">
-                                                    {columnOptions.map(({ key, label }) => (
-                                                        <label key={key} className="flex items-center px-4 py-3 border-b border-slate-100 last:border-b-0 cursor-pointer text-sm font-medium text-slate-700">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={visibleColumns[key]}
-                                                                onChange={() => toggleColumn(key)}
-                                                                className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                                                            />
-                                                            {label}
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-
-                            <button
-                                onClick={() => {
-                                    if (filteredTransactions.length === 0) {
-                                        toast.error("No transactions to export");
-                                        return;
-                                    }
-                                    
-                                    const headers = ['ID', 'Date', 'Amount', 'Site', 'From Account', 'To Account', 'Payment Mode', 'Narration'];
-                                    
-                                    let csvContent = headers.join(',') + '\n';
-                                    
-                                    filteredTransactions.forEach(t => {
-                                        const siteName = t.site_name ? t.site_name.replace(/"/g, '""') : '';
-                                        const fromAcc = t.from_account ? t.from_account.replace(/"/g, '""') : '';
-                                        const toAcc = t.to_account ? t.to_account.replace(/"/g, '""') : '';
-                                        const paymentMode = t.payment_mode ? t.payment_mode.replace(/"/g, '""') : '';
-                                        const narration = t.narration ? t.narration.replace(/"/g, '""') : '';
-                                        const amt = t.amount || '0.00';
-                                        const dt = t.created_at ? new Date(t.created_at).toLocaleString() : '';
-                                        
-                                        const row = [
-                                            t.id,
-                                            `"${dt}"`,
-                                            amt,
-                                            `"${siteName}"`,
-                                            `"${fromAcc}"`,
-                                            `"${toAcc}"`,
-                                            `"${paymentMode}"`,
-                                            `"${narration}"`
-                                        ];
-                                        csvContent += row.join(',') + '\n';
-                                    });
-                                    
-                                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                                    const link = document.createElement('a');
-                                    const url = URL.createObjectURL(blob);
-                                    link.setAttribute('href', url);
-                                    link.setAttribute('download', `Transactions_Export.csv`);
-                                    link.style.visibility = 'hidden';
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    document.body.removeChild(link);
-                                }}
-                                className="px-3 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors flex items-center gap-2 text-xs font-bold uppercase ml-auto"
-                                title="Export to Excel (CSV)"
-                            >
-                                <Download className="w-4 h-4" />
-                                Export CSV
-                            </button>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-bold text-slate-400 uppercase">To</span>
+                            <input
+                                type="date"
+                                value={toDate}
+                                onChange={(e) => setToDate(e.target.value)}
+                                className="px-3 py-2 bg-white border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                            />
                         </div>
+                        <button
+                            onClick={handleApplyFilters}
+                            className="p-2 bg-slate-900 text-white border-t-2 border-slate-700 rounded hover:bg-black transition-colors"
+                            title="Apply filters"
+                        >
+                            <Filter className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={handleResetFilters}
+                            className="p-2 bg-slate-100 text-slate-500 border border-slate-200 rounded hover:bg-slate-200 transition-colors"
+                            title="Reset filters"
+                        >
+                            <RotateCcw className="w-4 h-4" />
+                        </button>
+
+                        <div ref={columnsMenuRef} className="relative ml-auto">
+                            <button
+                                onClick={() => setShowColumnsMenu(!showColumnsMenu)}
+                                className="p-2 bg-white border border-slate-200 text-slate-500 rounded hover:bg-slate-50 transition-colors flex items-center gap-2 text-xs font-bold"
+                                title="Toggle Columns"
+                            >
+                                <Columns className="w-4 h-4" />
+                                <span className="hidden sm:inline">Columns</span>
+                            </button>
+                            {showColumnsMenu && (
+                                <>
+                                    <div className="hidden sm:block absolute right-0 mt-2 w-56 max-h-80 overflow-y-auto overscroll-contain bg-white rounded border border-slate-200 shadow-xl z-30 py-2 animate-in fade-in slide-in-from-top-2">
+                                        <div className="px-3 py-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
+                                            Visible Columns
+                                        </div>
+                                        {columnOptions.map(({ key, label }) => (
+                                            <label key={key} className="flex items-center px-4 py-2 hover:bg-slate-50 cursor-pointer text-sm font-medium text-slate-700">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={visibleColumns[key]}
+                                                    onChange={() => toggleColumn(key)}
+                                                    className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                                                />
+                                                {label}
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    <div className="sm:hidden fixed inset-0 z-40">
+                                        <div className="absolute inset-0 bg-black/25" onClick={() => setShowColumnsMenu(false)}></div>
+                                        <div className="absolute inset-x-3 top-16 bottom-3 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden flex flex-col">
+                                            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Visible Columns</span>
+                                                <button
+                                                    onClick={() => setShowColumnsMenu(false)}
+                                                    className="p-1.5 rounded hover:bg-slate-100 text-slate-500"
+                                                    aria-label="Close columns menu"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                            <div className="flex-1 overflow-y-auto overscroll-contain py-1">
+                                                {columnOptions.map(({ key, label }) => (
+                                                    <label key={key} className="flex items-center px-4 py-3 border-b border-slate-100 last:border-b-0 cursor-pointer text-sm font-medium text-slate-700">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={visibleColumns[key]}
+                                                            onChange={() => toggleColumn(key)}
+                                                            className="mr-3 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                                                        />
+                                                        {label}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <button
+                            onClick={() => {
+                                if (filteredTransactions.length === 0) {
+                                    toast.error("No transactions to export");
+                                    return;
+                                }
+
+                                const headers = ['ID', 'Date', 'Amount', 'Site', 'From Account', 'To Account', 'Payment Mode', 'Narration'];
+
+                                let csvContent = headers.join(',') + '\n';
+
+                                filteredTransactions.forEach(t => {
+                                    const siteName = t.site_name ? t.site_name.replace(/"/g, '""') : '';
+                                    const fromAcc = t.from_account ? t.from_account.replace(/"/g, '""') : '';
+                                    const toAcc = t.to_account ? t.to_account.replace(/"/g, '""') : '';
+                                    const paymentMode = t.payment_mode ? t.payment_mode.replace(/"/g, '""') : '';
+                                    const narration = t.narration ? t.narration.replace(/"/g, '""') : '';
+                                    const amt = t.amount || '0.00';
+                                    const dt = t.created_at ? new Date(t.created_at).toLocaleString() : '';
+
+                                    const row = [
+                                        t.id,
+                                        `"${dt}"`,
+                                        amt,
+                                        `"${siteName}"`,
+                                        `"${fromAcc}"`,
+                                        `"${toAcc}"`,
+                                        `"${paymentMode}"`,
+                                        `"${narration}"`
+                                    ];
+                                    csvContent += row.join(',') + '\n';
+                                });
+
+                                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                                const link = document.createElement('a');
+                                const url = URL.createObjectURL(blob);
+                                link.setAttribute('href', url);
+                                link.setAttribute('download', `Transactions_Export.csv`);
+                                link.style.visibility = 'hidden';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                            }}
+                            className="px-3 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors flex items-center gap-2 text-xs font-bold uppercase ml-auto"
+                            title="Export to Excel (CSV)"
+                        >
+                            <Download className="w-4 h-4" />
+                            Export CSV
+                        </button>
+                    </div>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -647,28 +647,28 @@ const Transactions = () => {
                                         if (t.to_account_type === 'income') contribution = amt;
                                         else if (t.from_account_type === 'expense') contribution = -amt;
                                     }
-                                    
+
                                     const isNeutral = contribution === 0;
                                     const showDebit = contribution < 0 || isNeutral;
                                     const showCredit = contribution > 0 || isNeutral;
 
                                     return (
-                                    <tr key={t.id} className="hover:bg-slate-100 even:bg-gray-200 transition-colors">
-                                        {visibleColumns.datetime && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
-                                            <div className="flex flex-col">
-                                                <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
-                                                <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
-                                            </div>
-                                        </td>}
-                                        {visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') && (
-                                            <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
-                                                <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
-                                                    {t.site_name || 'ALL SITE'}
-                                                </span>
-                                            </td>
-                                        )}
-                                        {visibleColumns.movement && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
-                                            <div className="flex items-center space-x-2.5">
+                                        <tr key={t.id} className="hover:bg-slate-100 even:bg-gray-200 transition-colors">
+                                            {visibleColumns.datetime && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-slate-700 text-sm leading-tight">{new Date(t.created_at).toLocaleDateString('en-GB')}</span>
+                                                    <span className="text-xs text-slate-400 font-bold uppercase tracking-tighter">{new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                                </div>
+                                            </td>}
+                                            {visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') && (
+                                                <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
+                                                    <span className="font-bold text-indigo-600 text-xs uppercase tracking-tight flex items-center">
+                                                        {t.site_name || 'ALL SITE'}
+                                                    </span>
+                                                </td>
+                                            )}
+                                            {visibleColumns.movement && <td className="px-2 py-1.5 border border-slate-200 whitespace-nowrap">
+                                                <div className="flex items-center space-x-2.5">
                                                     <div className="flex flex-col items-end">
                                                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Debit (-)</span>
                                                         <span className="text-xs font-bold px-2 py-0.5 rounded border border-rose-100 bg-rose-50 text-rose-600 uppercase tracking-tighter shrink-0">{t.from_account}</span>
@@ -678,112 +678,113 @@ const Transactions = () => {
                                                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Credit (+)</span>
                                                         <span className="text-xs font-bold px-2 py-0.5 rounded border border-emerald-100 bg-emerald-50 text-emerald-600 uppercase tracking-tighter shrink-0">{t.to_account}</span>
                                                     </div>
-                                            </div>
-                                        </td>}
-                                        {visibleColumns.mode && <td className="px-2 py-1.5 border border-slate-200 hidden md:table-cell whitespace-nowrap">
-                                            <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-tight">
-                                                {t.payment_mode}
-                                            </span>
-                                        </td>}
-                                        {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right  whitespace-nowrap">
-                                            {showDebit ? (
-                                                <span className={cn(
-                                                    "font-black text-sm inline-flex items-center text-rose-600",
-                                                    isNeutral && "text-slate-400"
-                                                )}>
-                                                    {!isNeutral && <span className="mr-0.5">-</span>}
-                                                    <IndianRupee className="w-3 h-3 mr-0.5" />
-                                                    {parseFloat(t.amount).toLocaleString()}
+                                                </div>
+                                            </td>}
+                                            {visibleColumns.mode && <td className="px-2 py-1.5 border border-slate-200 hidden md:table-cell whitespace-nowrap">
+                                                <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-tight">
+                                                    {t.payment_mode}
                                                 </span>
-                                            ) : (
-                                                <span className="text-slate-300">-</span>
+                                            </td>}
+                                            {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right  whitespace-nowrap">
+                                                {showDebit ? (
+                                                    <span className={cn(
+                                                        "font-black text-sm inline-flex items-center text-rose-600",
+                                                        isNeutral && "text-slate-400"
+                                                    )}>
+                                                        {!isNeutral && <span className="mr-0.5">-</span>}
+                                                        <IndianRupee className="w-3 h-3 mr-0.5" />
+                                                        {parseFloat(t.amount).toLocaleString()}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-300">-</span>
+                                                )}
+                                            </td>}
+                                            {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">
+                                                {showCredit ? (
+                                                    <span className={cn(
+                                                        "font-black text-sm inline-flex items-center text-emerald-600",
+                                                        isNeutral && "text-slate-400"
+                                                    )}>
+                                                        {!isNeutral && <span className="mr-0.5">+</span>}
+                                                        <IndianRupee className="w-3 h-3 mr-0.5" />
+                                                        {parseFloat(t.amount).toLocaleString()}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-300">-</span>
+                                                )}
+                                            </td>}
+                                            {visibleColumns.bill && <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap">
+                                                {t.bill_url ? (
+                                                    <button
+                                                        onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL}/${t.bill_url}`)}
+                                                        className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
+                                                        title="View Bill"
+                                                    >
+                                                        <FileText className="w-4 h-4" />
+                                                    </button>
+                                                ) : (
+                                                    <span className="text-slate-300">-</span>
+                                                )}
+                                            </td>}
+                                            {visibleColumns.narration && <td className="px-2 py-1.5 border border-slate-200">
+                                                <div className="text-slate-500 text-sm font-medium italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
+                                                    {t.narration || '-'}
+                                                </div>
+                                            </td>}
+                                            {visibleColumns.action && user?.role === 'super_admin' && (
+                                                <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap space-x-1">
+                                                    <button
+                                                        onClick={() => openEditModal(t)}
+                                                        className="p-1.5 hover:bg-blue-50 rounded text-slate-400 hover:text-blue-600 transition-colors"
+                                                        title="Edit Transaction"
+                                                    >
+                                                        <Edit className="w-4 h-4" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(t.id)}
+                                                        className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                                                        title="Delete Transaction"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </td>
                                             )}
-                                        </td>}
-                                        {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">
-                                            {showCredit ? (
-                                                <span className={cn(
-                                                    "font-black text-sm inline-flex items-center text-emerald-600",
-                                                    isNeutral && "text-slate-400"
-                                                )}>
-                                                    {!isNeutral && <span className="mr-0.5">+</span>}
-                                                    <IndianRupee className="w-3 h-3 mr-0.5" />
-                                                    {parseFloat(t.amount).toLocaleString()}
-                                                </span>
-                                            ) : (
-                                                <span className="text-slate-300">-</span>
-                                            )}
-                                        </td>}
-                                        {visibleColumns.bill && <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap">
-                                            {t.bill_url ? (
-                                                <button
-                                                    onClick={() => setLightboxImage(`${import.meta.env.VITE_API_URL.replace('/api', '')}/${t.bill_url}`)}
-                                                    className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors"
-                                                    title="View Bill"
-                                                >
-                                                    <FileText className="w-4 h-4" />
-                                                </button>
-                                            ) : (
-                                                <span className="text-slate-300">-</span>
-                                            )}
-                                        </td>}
-                                        {visibleColumns.narration && <td className="px-2 py-1.5 border border-slate-200">
-                                            <div className="text-slate-500 text-sm font-medium italic whitespace-pre-wrap break-words max-w-xs md:max-w-md">
-                                                {t.narration || '-'}
-                                            </div>
-                                        </td>}
-                                        {visibleColumns.action && user?.role === 'super_admin' && (
-                                            <td className="px-2 py-1.5 border border-slate-200 text-center whitespace-nowrap space-x-1">
-                                                <button
-                                                    onClick={() => openEditModal(t)}
-                                                    className="p-1.5 hover:bg-blue-50 rounded text-slate-400 hover:text-blue-600 transition-colors"
-                                                    title="Edit Transaction"
-                                                >
-                                                    <Edit className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDelete(t.id)}
-                                                    className="p-1.5 hover:bg-rose-50 rounded text-slate-400 hover:text-rose-600 transition-colors"
-                                                    title="Delete Transaction"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
-                                            </td>
-                                        )}
-                                    </tr>
-                                )})
+                                        </tr>
+                                    )
+                                })
                             )}
                         </tbody>
                         <tfoot className="bg-slate-900 text-white border-t-2 border-slate-700">
                             <tr>
                                 <td colSpan={
-                                    (visibleColumns.datetime ? 1 : 0) + 
-                                    (visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') ? 1 : 0) + 
-                                    (visibleColumns.movement ? 1 : 0) + 
+                                    (visibleColumns.datetime ? 1 : 0) +
+                                    (visibleColumns.site && (user?.role === 'admin' || user?.role === 'super_admin') ? 1 : 0) +
+                                    (visibleColumns.movement ? 1 : 0) +
                                     (visibleColumns.mode ? 1 : 0)
                                 } className="px-2 py-1.5 border border-slate-200 text-xs font-bold uppercase tracking-widest text-right">
                                     Total:
                                 </td>
                                 {visibleColumns.debit && <td className="px-2 py-1.5 border border-slate-200 text-right bg-rose-500/10 border-x border-slate-700/50">
                                     {totalExpense > 0 ? (
-                                    <span className="font-black text-sm text-rose-400 inline-flex items-center">
-                                        <span className="mr-0.5">-</span>
-                                        <IndianRupee className="w-3 h-3 mr-0.5" />
-                                        {totalExpense.toLocaleString()}
-                                    </span>
+                                        <span className="font-black text-sm text-rose-400 inline-flex items-center">
+                                            <span className="mr-0.5">-</span>
+                                            <IndianRupee className="w-3 h-3 mr-0.5" />
+                                            {totalExpense.toLocaleString()}
+                                        </span>
                                     ) : <span className="text-slate-600">-</span>}
                                 </td>}
                                 {visibleColumns.credit && <td className="px-2 py-1.5 border border-slate-200 text-right bg-emerald-500/10 border-r border-slate-700/50">
                                     {totalIncome > 0 ? (
-                                    <span className="font-black text-sm text-emerald-400 inline-flex items-center">
-                                        <span className="mr-0.5">+</span>
-                                        <IndianRupee className="w-3 h-3 mr-0.5" />
-                                        {totalIncome.toLocaleString()}
-                                    </span>
+                                        <span className="font-black text-sm text-emerald-400 inline-flex items-center">
+                                            <span className="mr-0.5">+</span>
+                                            <IndianRupee className="w-3 h-3 mr-0.5" />
+                                            {totalIncome.toLocaleString()}
+                                        </span>
                                     ) : <span className="text-slate-600">-</span>}
                                 </td>}
                                 <td colSpan={
-                                    (visibleColumns.bill ? 1 : 0) + 
-                                    (visibleColumns.narration ? 1 : 0) + 
+                                    (visibleColumns.bill ? 1 : 0) +
+                                    (visibleColumns.narration ? 1 : 0) +
                                     (visibleColumns.action && user?.role === 'super_admin' ? 1 : 0)
                                 } className="px-2 py-1.5 border border-slate-200">
                                     <div className="flex items-center justify-start space-x-2 ml-4">
@@ -903,43 +904,43 @@ const Transactions = () => {
                                 <div className="space-y-1.5">
                                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-0.5">Attach Bill (Optional)</label>
                                     <div className="relative group/file">
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={(e) => setFormData({ ...formData, bill: e.target.files[0] })}
-                                        className="hidden"
-                                        id="bill-upload"
-                                    />
-                                    <label
-                                        htmlFor="bill-upload"
-                                        className="flex items-center justify-between px-3 py-2 bg-slate-50 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-100 transition-all"
-                                    >
-                                        {formData.bill ? (
-                                            <div className="flex items-center text-xs font-bold text-emerald-600">
-                                                <ImageIcon className="w-4 h-4 mr-2" />
-                                                <span className="truncate max-w-[200px]">{formData.bill.name}</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center text-xs font-bold text-slate-400">
-                                                <Camera className="w-4 h-4 mr-2" />
-                                                <span>Click to upload image</span>
-                                            </div>
-                                        )}
-                                        {formData.bill && (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setFormData({ ...formData, bill: null });
-                                                }}
-                                                className="p-1 hover:bg-rose-100 rounded text-rose-500"
-                                            >
-                                                <X className="w-3 h-3" />
-                                            </button>
-                                        )}
-                                    </label>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={(e) => setFormData({ ...formData, bill: e.target.files[0] })}
+                                            className="hidden"
+                                            id="bill-upload"
+                                        />
+                                        <label
+                                            htmlFor="bill-upload"
+                                            className="flex items-center justify-between px-3 py-2 bg-slate-50 border-2 border-dashed border-slate-200 rounded cursor-pointer hover:border-slate-400 hover:bg-slate-100 transition-all"
+                                        >
+                                            {formData.bill ? (
+                                                <div className="flex items-center text-xs font-bold text-emerald-600">
+                                                    <ImageIcon className="w-4 h-4 mr-2" />
+                                                    <span className="truncate max-w-[200px]">{formData.bill.name}</span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center text-xs font-bold text-slate-400">
+                                                    <Camera className="w-4 h-4 mr-2" />
+                                                    <span>Click to upload image</span>
+                                                </div>
+                                            )}
+                                            {formData.bill && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        setFormData({ ...formData, bill: null });
+                                                    }}
+                                                    className="p-1 hover:bg-rose-100 rounded text-rose-500"
+                                                >
+                                                    <X className="w-3 h-3" />
+                                                </button>
+                                            )}
+                                        </label>
+                                    </div>
                                 </div>
-                            </div>
                             </div>
 
                             <div className="flex gap-3 pt-3">
