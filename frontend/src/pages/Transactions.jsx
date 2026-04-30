@@ -47,7 +47,7 @@ const Transactions = () => {
         mode: false,
         debit: true,
         credit: true,
-        bill: false,
+        bill: true,
         narration: true,
         action: true
     });
